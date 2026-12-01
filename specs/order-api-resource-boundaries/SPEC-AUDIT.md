@@ -2,7 +2,7 @@
 
 - Repo: `~/factory/openharness/sources/LoomLine-order-api-resource-boundaries-finalize`
 - Spec: `specs/order-api-resource-boundaries`
-- Generated: 2026-12-01T12:58:06Z
+- Generated: 2026-12-01T13:00:40Z
 - Phase: **spec**
 - Findings: **0 blockers · 0 concerns · 0 unverified**
 - This is a deterministic evidence brief, not a verdict. The `delivery-auditor` re-verifies it and fills the verdict.
@@ -15,9 +15,9 @@
 - Waves: 2
 - Gates: 5
 - Validation rows: 2
-- Path claims checked: 5
+- Path claims checked: 7
 - Changed files: 0
-- In-scope paths: `api/src/main/kotlin/com/loomline/order/adapter/web`, `api/src/test/kotlin/com/loomline/order/adapter/web`, `specs/order-api-resource-boundaries`
+- In-scope paths: `README.md`, `api/src/main/kotlin/com/loomline/order/adapter/web`, `api/src/test/kotlin/com/loomline/order/adapter/web`, `specs/PRODUCT.md`, `specs/order-api-resource-boundaries`
 
 ## Blockers
 
@@ -39,7 +39,7 @@ PHASE: spec
 BLOCKERS: none
 CONCERNS: none
 UNVERIFIED: none
-EVIDENCE: review_delivery --phase=spec reported zero findings; verified the value contract, two planned waves, explicit in-scope paths, and scenario maturity mapping in the spec artifacts.
+EVIDENCE: review_delivery --phase=spec reported zero findings; verified the value contract, two planned waves, explicit implementation/test/documentation paths, and scenario maturity mapping in the spec artifacts.
 ```
 
 Rules: `BLOCK` on any confirmed blocker, hallucinated claim, or

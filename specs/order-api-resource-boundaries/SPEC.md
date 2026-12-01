@@ -70,6 +70,7 @@ measurable — a number, a unit, and a review window.
 - Implementation paths: `api/src/main/kotlin/com/loomline/order/adapter/web/`
 - Integration tests: `api/src/test/kotlin/com/loomline/order/adapter/web/`
 - Loop artifacts: `specs/order-api-resource-boundaries/`
+- Repository status: `README.md` and `specs/PRODUCT.md`
 
 ## Scope (out)
 

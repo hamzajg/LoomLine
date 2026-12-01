@@ -6,10 +6,11 @@ and — in later features — routing sheets, stock, equipment, and quality.
 
 ## Status
 
-**Active development.** Five features are shipped and validated: order
-intake/tracking, authentication and app shell, order composition, article
-catalogue, and production routing. See [`specs/PRODUCT.md`](specs/PRODUCT.md)
-for the feature map and status.
+**Active development.** Five product features are shipped and validated:
+order intake/tracking, authentication and app shell, order composition,
+article catalogue, and production routing. The behavior-preserving Order API
+resource-boundary refactor is also complete. See
+[`specs/PRODUCT.md`](specs/PRODUCT.md) for the full feature map and status.
 
 ## Repository layout
 
@@ -22,6 +23,7 @@ for the feature map and status.
 | `specs/order-composition/` | Shipped: colour/size quantity breakdown per order |
 | `specs/article-catalogue/` | Shipped: articles, colours, sizes, and size types |
 | `specs/production-routing/` | Shipped: ordered instruction sheets for shop floor |
+| `specs/order-api-resource-boundaries/` | Completed: split order, quantity, and routing API adapters without changing the contract |
 
 ## Planned stack
 
