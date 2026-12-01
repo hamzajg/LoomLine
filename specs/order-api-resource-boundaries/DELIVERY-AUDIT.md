@@ -2,7 +2,7 @@
 
 - Repo: `~/factory/openharness/sources/LoomLine-order-api-resource-boundaries-finalize`
 - Spec: `specs/order-api-resource-boundaries`
-- Generated: 2026-12-01T12:58:54Z
+- Generated: 2026-12-01T12:59:36Z
 - Phase: **delivery**
 - Findings: **0 blockers · 1 concerns · 0 unverified**
 - This is a deterministic evidence brief, not a verdict. The `delivery-auditor` re-verifies it and fills the verdict.
@@ -16,7 +16,7 @@
 - Gates: 5
 - Validation rows: 2
 - Path claims checked: 5
-- Changed files: 5
+- Changed files: 6
 - In-scope paths: `api/src/main/kotlin/com/loomline/order/adapter/web`, `api/src/test/kotlin/com/loomline/order/adapter/web`, `specs/order-api-resource-boundaries`
 
 ## Blockers
