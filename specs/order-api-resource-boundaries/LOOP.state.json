@@ -1,9 +1,9 @@
 {
   "feature": "order-api-resource-boundaries",
-  "status": "running",
+  "status": "done",
   "iterations": 2,
   "review": "required",
-  "updated": "2026-12-01T12:57:21Z",
+  "updated": "2026-12-01T12:59:10Z",
   "waves": {
     "1": {
       "status": "done",
@@ -67,6 +67,7 @@
     "2026-12-01T12:56:34Z complete wave 1 (#46) [bundle 20261201T125406Z-ab260e4]: Reverified on ab260e4: OrderCompositionIT and full JDK 25 API suite passed; bundle valid; PR #46 CI passed.",
     "2026-12-01T12:56:38Z complete wave 2 (#47) [bundle 20261201T125518Z-ab260e4]: PR #47 merged as ab260e4; OrderRoutingIT and full JDK 25 API suite passed; bundle valid; API/Web CI passed.",
     "2026-12-01T12:57:21Z gate G1 met: file:specs/order-api-resource-boundaries/DECISION-REVIEW.md",
-    "2026-12-01T12:57:21Z gate G2 met: file:specs/order-api-resource-boundaries/DOMAIN.md"
+    "2026-12-01T12:57:21Z gate G2 met: file:specs/order-api-resource-boundaries/DOMAIN.md",
+    "2026-12-01T12:59:10Z feature validated and shipped"
   ]
 }
