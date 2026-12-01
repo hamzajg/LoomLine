@@ -5,9 +5,7 @@ import com.loomline.order.application.OrderApplicationService
 import com.loomline.order.domain.CreateOrderResult
 import com.loomline.order.domain.NewOrder
 import com.loomline.order.domain.OrderStatus
-import com.loomline.order.domain.QuantityLine
 import com.loomline.order.domain.RoutingStep
-import com.loomline.order.domain.SetQuantitiesResult
 import com.loomline.order.domain.SetRoutingResult
 import com.loomline.order.domain.TransitionOrderResult
 import io.quarkus.security.identity.SecurityIdentity
@@ -59,15 +57,7 @@ class OrderResource(
     @Path("/{id}")
     fun getById(@PathParam("id") id: UUID): Response {
         policy.require("production")
-        val order = service.findById(id)
-            ?: return Response.status(Response.Status.NOT_FOUND)
-                .entity(
-                    ErrorResponse(
-                        code = "ORDER_NOT_FOUND",
-                        message = "No order with id \"$id\".",
-                    ),
-                )
-                .build()
+        val order = service.findById(id) ?: return orderNotFound(id)
 
         return Response.ok(OrderResponse.from(order)).build()
     }
@@ -148,7 +138,7 @@ class OrderResource(
             is TransitionOrderResult.Transitioned ->
                 Response.ok(OrderResponse.from(result.order)).build()
 
-            TransitionOrderResult.OrderNotFound -> notFound(id)
+            TransitionOrderResult.OrderNotFound -> orderNotFound(id)
 
             is TransitionOrderResult.InvalidTransition -> Response
                 .status(Response.Status.CONFLICT)
@@ -190,66 +180,15 @@ class OrderResource(
     @Path("/{id}/history")
     fun history(@PathParam("id") id: UUID): Response {
         policy.require("production")
-        if (service.findById(id) == null) return notFound(id)
+        if (service.findById(id) == null) return orderNotFound(id)
         return Response.ok(service.history(id).map { StatusHistoryResponse.from(it) }).build()
-    }
-
-    @GET
-    @Path("/{id}/quantities")
-    fun quantities(@PathParam("id") id: UUID): Response {
-        policy.require("production")
-        if (service.findById(id) == null) return notFound(id)
-        return Response.ok(service.quantities(id).map { QuantityLineResponse.from(it) }).build()
-    }
-
-    @PUT
-    @Path("/{id}/quantities")
-    @Consumes(MediaType.APPLICATION_JSON)
-    fun setQuantities(@PathParam("id") id: UUID, request: SetQuantitiesRequest): Response {
-        policy.require("production", manage = true)
-        val raw = request.lines ?: emptyList()
-        val lines = raw.map { line ->
-            QuantityLine(
-                colourId = line.colourId ?: java.util.UUID(0, 0),
-                sizeId = line.sizeId ?: java.util.UUID(0, 0),
-                quantity = line.quantity ?: 0,
-            )
-        }
-        return when (val result = service.setQuantities(id, lines)) {
-            is SetQuantitiesResult.Saved ->
-                Response.ok(result.lines.map { QuantityLineResponse.from(it) }).build()
-
-            SetQuantitiesResult.OrderNotFound -> notFound(id)
-
-            is SetQuantitiesResult.Locked -> Response
-                .status(Response.Status.CONFLICT)
-                .entity(
-                    ErrorResponse(
-                        code = "COMPOSITION_LOCKED",
-                        message = "The order is ${result.status}; its breakdown can no longer change.",
-                        status = result.status.name,
-                    ),
-                )
-                .build()
-
-            is SetQuantitiesResult.Invalid -> Response
-                .status(Response.Status.BAD_REQUEST)
-                .entity(
-                    ErrorResponse(
-                        code = "VALIDATION_FAILED",
-                        message = "The breakdown could not be stored.",
-                        fieldErrors = result.fieldErrors,
-                    ),
-                )
-                .build()
-        }
     }
 
     @GET
     @Path("/{id}/routing")
     fun getRouting(@PathParam("id") id: UUID): Response {
         policy.require("production")
-        if (service.findById(id) == null) return notFound(id)
+        if (service.findById(id) == null) return orderNotFound(id)
         return Response.ok(
             service.routing(id).map { step ->
                 RoutingStepResponse(
@@ -297,7 +236,7 @@ class OrderResource(
                     )
                 }).build()
 
-            SetRoutingResult.OrderNotFound -> notFound(id)
+            SetRoutingResult.OrderNotFound -> orderNotFound(id)
 
             is SetRoutingResult.Locked -> Response
                 .status(Response.Status.CONFLICT)
@@ -323,16 +262,6 @@ class OrderResource(
         }
     }
 
-    private fun notFound(id: UUID): Response =
-        Response.status(Response.Status.NOT_FOUND)
-            .entity(
-                ErrorResponse(
-                    code = "ORDER_NOT_FOUND",
-                    message = "No order with id \"$id\".",
-                ),
-            )
-            .build()
-
     @GET
     @Path("/by-reference/{reference}")
     fun byReference(@PathParam("reference") reference: String): Response {
@@ -351,3 +280,13 @@ class OrderResource(
         return Response.ok(OrderResponse.from(order)).build()
     }
 }
+
+internal fun orderNotFound(id: UUID): Response =
+    Response.status(Response.Status.NOT_FOUND)
+        .entity(
+            ErrorResponse(
+                code = "ORDER_NOT_FOUND",
+                message = "No order with id \"$id\".",
+            ),
+        )
+        .build()
