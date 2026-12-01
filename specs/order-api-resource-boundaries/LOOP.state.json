@@ -3,23 +3,23 @@
   "status": "running",
   "iterations": 2,
   "review": "required",
-  "updated": "2026-12-01T12:10:34Z",
+  "updated": "2026-12-01T12:57:21Z",
   "waves": {
     "1": {
       "status": "done",
       "branch": "feat/order-api-resource-boundaries-w1",
       "pr": "#46",
-      "evidence": "PR #46 merged; API/Web CI passed. Prior TDD bundle commit a7c2656 is not an ancestor of the squash merge.",
-      "bundle": "20261201T060652Z-a7c2656",
-      "updated": "2026-12-01T12:10:34Z"
+      "evidence": "Reverified on ab260e4: OrderCompositionIT and full JDK 25 API suite passed; bundle valid; PR #46 CI passed.",
+      "bundle": "20261201T125406Z-ab260e4",
+      "updated": "2026-12-01T12:56:34Z"
     },
     "2": {
-      "status": "in-progress",
+      "status": "done",
       "branch": "feat/order-api-resource-boundaries-w2",
-      "pr": "\u2014",
-      "evidence": "\u2014",
-      "bundle": "",
-      "updated": "2026-12-01T12:05:56Z"
+      "pr": "#47",
+      "evidence": "PR #47 merged as ab260e4; OrderRoutingIT and full JDK 25 API suite passed; bundle valid; API/Web CI passed.",
+      "bundle": "20261201T125518Z-ab260e4",
+      "updated": "2026-12-01T12:56:38Z"
     }
   },
   "gates": {
@@ -30,13 +30,13 @@
     },
     "G1": {
       "status": "met",
-      "evidence": "DECISION-REVIEW.md completed from OrderResource.kt, OrderApplicationService.kt, OrderCompositionIT.kt, and OrderRoutingI",
-      "updated": "2026-12-01T06:05:36Z"
+      "evidence": "file:specs/order-api-resource-boundaries/DECISION-REVIEW.md",
+      "updated": "2026-12-01T12:57:21Z"
     },
     "G2": {
       "status": "met",
-      "evidence": "DOMAIN.md: simple tier, Order context, unchanged aggregate and transaction boundary",
-      "updated": "2026-12-01T06:05:36Z"
+      "evidence": "file:specs/order-api-resource-boundaries/DOMAIN.md",
+      "updated": "2026-12-01T12:57:21Z"
     },
     "G3": {
       "status": "met",
@@ -63,6 +63,10 @@
     "2026-12-01T06:18:50Z start wave 1 on feat/order-api-resource-boundaries-w1",
     "2026-12-01T12:05:53Z complete wave 1 (#46): PR #46 merged at 78a5318; API and Web CI passed. The prior TDD bundle has red/green/refactor steps but its commit bindin",
     "2026-12-01T12:05:56Z start wave 2 on feat/order-api-resource-boundaries-w2",
-    "2026-12-01T12:10:34Z complete wave 1 (#46): PR #46 merged; API/Web CI passed. Prior TDD bundle commit a7c2656 is not an ancestor of the squash merge."
+    "2026-12-01T12:10:34Z complete wave 1 (#46): PR #46 merged; API/Web CI passed. Prior TDD bundle commit a7c2656 is not an ancestor of the squash merge.",
+    "2026-12-01T12:56:34Z complete wave 1 (#46) [bundle 20261201T125406Z-ab260e4]: Reverified on ab260e4: OrderCompositionIT and full JDK 25 API suite passed; bundle valid; PR #46 CI passed.",
+    "2026-12-01T12:56:38Z complete wave 2 (#47) [bundle 20261201T125518Z-ab260e4]: PR #47 merged as ab260e4; OrderRoutingIT and full JDK 25 API suite passed; bundle valid; API/Web CI passed.",
+    "2026-12-01T12:57:21Z gate G1 met: file:specs/order-api-resource-boundaries/DECISION-REVIEW.md",
+    "2026-12-01T12:57:21Z gate G2 met: file:specs/order-api-resource-boundaries/DOMAIN.md"
   ]
 }
