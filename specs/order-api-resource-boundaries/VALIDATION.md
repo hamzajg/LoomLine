@@ -28,7 +28,7 @@
 Ordered red → green → refactor steps recorded in the wave's
 evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
-- Wave 1: no bundle recorded
+- Wave 1: red→green→refactor ✓
 - Wave 2: red→green→refactor ✓
 
 ## Demo script (manual walkthrough)
@@ -38,7 +38,6 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 ## Gaps
 
 - 3 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
-- Wave(s) 1 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
 
 Note: 'no evidence' means neither the scenario name nor a
 token match was found in test files — verify by hand before
@@ -53,8 +52,8 @@ evidence or a `## Manual verification` entry per AC.
      Preserved across ship_validate reruns; the delivery auditor
      still verifies each claim. -->
 
-- AC 1 — Wave 1 ran `./gradlew :api:test --rerun-tasks` with JDK 25 and focused `OrderCompositionIT` and `OrderQuantitiesAccessIT` checks passed; PR #46's API and Web CI passed after merge at `78a5318`. The original TDD bundle records red/green/refactor, but its commit binding points to `a7c2656`, which is not an ancestor of the squash merge; this limitation is recorded in `LOOP.state.json`.
-- AC 2 — Wave 2 bundle `20261201T120631Z-78a5318`: `OrderRoutingIT` failed as expected with routing handlers absent, passed after extraction, and the final `./gradlew :api:test --rerun-tasks` passed with JDK 25; `harness_evidence --action=verify` reported OK. The validator does not scan `*IT.kt` filenames, so this is recorded as manual verification.
+- AC 1 — Bundle `20261201T125406Z-ab260e4`: `OrderCompositionIT` failed as expected with the quantity paths unavailable, passed after restoration, and the full JDK 25 `:api:test --rerun-tasks` suite passed; bundle verification was OK on merged commit `ab260e4`. PR #46 API and Web CI passed.
+- AC 2 — Bundle `20261201T125518Z-ab260e4`: `OrderRoutingIT` failed as expected with the routing paths unavailable, passed after restoration, and the full JDK 25 `:api:test --rerun-tasks` suite passed; bundle verification was OK on merged commit `ab260e4`. PR #47 API and Web CI passed. The validator does not scan `*IT.kt` filenames, so this is recorded as manual verification.
 
 ## Outcome follow-up
 

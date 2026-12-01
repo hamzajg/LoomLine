@@ -67,6 +67,10 @@ measurable — a number, a unit, and a review window.
 - Preserve all existing routes, request/response DTOs, status codes, and
   authorization checks.
 - Keep domain and application-service behavior unchanged.
+- Implementation paths: `api/src/main/kotlin/com/loomline/order/adapter/web/`
+- Integration tests: `api/src/test/kotlin/com/loomline/order/adapter/web/`
+- Loop artifacts: `specs/order-api-resource-boundaries/`
+- Repository status: `README.md` and `specs/PRODUCT.md`
 
 ## Scope (out)
 
