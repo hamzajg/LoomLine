@@ -5,12 +5,12 @@
 Status: running
 Iterations: 2
 Review: required
-Updated: 2026-12-01T06:18:50Z
+Updated: 2026-12-01T12:10:34Z
 
 | Wave | Status | Branch | PR | Evidence | Updated |
 |------|--------|--------|----|----------|---------|
-| 1 | in-progress | feat/order-api-resource-boundaries-w1 | 46 | — · evidence:20261201T060652Z-a7c2656 | 2026-12-01T06:18:50Z |
-| 2 | pending | — | — | — | — |
+| 1 | done | feat/order-api-resource-boundaries-w1 | #46 | PR #46 merged; API/Web CI passed. Prior TDD bundle commit a7c2656 is not an ancestor of the squash merge. · evidence:20261201T060652Z-a7c2656 | 2026-12-01T12:10:34Z |
+| 2 | in-progress | feat/order-api-resource-boundaries-w2 | — | — | 2026-12-01T12:05:56Z |
 
 ## Gates
 
@@ -35,3 +35,6 @@ Updated: 2026-12-01T06:18:50Z
 - 2026-12-01T06:16:12Z complete wave 1 (46) [bundle 20261201T060652Z-a7c2656]: JDK25 API tests and CI passed; verified TDD bundle.
 - 2026-12-01T06:18:50Z reset wave 1
 - 2026-12-01T06:18:50Z start wave 1 on feat/order-api-resource-boundaries-w1
+- 2026-12-01T12:05:53Z complete wave 1 (#46): PR #46 merged at 78a5318; API and Web CI passed. The prior TDD bundle has red/green/refactor steps but its commit bindin
+- 2026-12-01T12:05:56Z start wave 2 on feat/order-api-resource-boundaries-w2
+- 2026-12-01T12:10:34Z complete wave 1 (#46): PR #46 merged; API/Web CI passed. Prior TDD bundle commit a7c2656 is not an ancestor of the squash merge.
