@@ -5,11 +5,11 @@
 Status: running
 Iterations: 2
 Review: required
-Updated: 2026-12-01T06:06:13Z
+Updated: 2026-12-01T06:16:12Z
 
 | Wave | Status | Branch | PR | Evidence | Updated |
 |------|--------|--------|----|----------|---------|
-| 1 | in-progress | feat/order-api-resource-boundaries-w1 | — | — | 2026-12-01T06:06:13Z |
+| 1 | done | feat/order-api-resource-boundaries-w1 | 46 | JDK25 API tests and CI passed; verified TDD bundle. · evidence:20261201T060652Z-a7c2656 | 2026-12-01T06:16:12Z |
 | 2 | pending | — | — | — | — |
 
 ## Gates
@@ -30,3 +30,6 @@ Updated: 2026-12-01T06:06:13Z
 - 2026-12-01T06:05:36Z gate G3 met: SPEC.md Experience: explicit N/A rationale for all six fields; no UI behavior changes
 - 2026-12-01T06:05:37Z gate G4 met: EXAMPLES.feature: w1 m-data, w2 m-failure, separate happy path, and three reasoned N/A axes
 - 2026-12-01T06:06:13Z start wave 1 on feat/order-api-resource-boundaries-w1
+- 2026-12-01T06:15:31Z complete wave 1 (46) [bundle 20261201T060652Z-a7c2656]: JDK 25 full :api:test passed; focused affected API and authorization tests passed; GitHub PR #46 API and Web CI both pas
+- 2026-12-01T06:15:51Z complete wave 1 (46) [bundle 20261201T060652Z-a7c2656]: JDK 25 full :api:test passed; focused API and authorization tests passed; PR #46 API and Web CI passed; TDD bundle verif
+- 2026-12-01T06:16:12Z complete wave 1 (46) [bundle 20261201T060652Z-a7c2656]: JDK25 API tests and CI passed; verified TDD bundle.
