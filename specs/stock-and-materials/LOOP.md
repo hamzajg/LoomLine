@@ -5,13 +5,13 @@
 Status: running
 Iterations: 1
 Review: required
-Updated: 2026-12-02T09:56:01Z
+Updated: 2026-12-02T10:41:50Z
 
 | Wave | Status | Branch | PR | Evidence | Updated |
 |------|--------|--------|----|----------|---------|
 | 1 | done | feat/stock-and-materials-w1 | #49 | PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified. · evidence:20261202T095459Z-8bfcc49 | 2026-12-02T09:55:58Z |
-| 2 | in-progress | feat/stock-and-materials-w2 | — | — | 2026-12-02T09:56:01Z |
-| 3 | pending | — | — | — | — |
+| 2 | done | feat/stock-and-materials-w2 | 50 | PR #50 merged as 361ba1762fca2656ffba8fc5f4e7e913257824b8; API/Web CI passed; post-merge red-green-refactor proof verifi · evidence:20261202T104057Z-361ba17 | 2026-12-02T10:41:45Z |
+| 3 | in-progress | feat/stock-and-materials-w3 | — | — | 2026-12-02T10:41:50Z |
 | 4 | pending | — | — | — | — |
 | 5 | pending | — | — | — | — |
 
@@ -60,3 +60,5 @@ Updated: 2026-12-02T09:56:01Z
 - 2026-12-02T08:52:30Z gate G11 met: file:specs/stock-and-materials/SPEC.md#D12; owner selected cursor pagination 2026-12-02
 - 2026-12-02T09:55:58Z complete wave 1 (#49) [bundle 20261202T095459Z-8bfcc49]: PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified.
 - 2026-12-02T09:56:01Z start wave 2 on feat/stock-and-materials-w2
+- 2026-12-02T10:41:45Z complete wave 2 (50) [bundle 20261202T104057Z-361ba17]: PR #50 merged as 361ba1762fca2656ffba8fc5f4e7e913257824b8; API/Web CI passed; post-merge red-green-refactor proof verifi
+- 2026-12-02T10:41:50Z start wave 3 on feat/stock-and-materials-w3

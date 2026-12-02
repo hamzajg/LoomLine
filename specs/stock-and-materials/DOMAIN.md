@@ -36,8 +36,8 @@ order, catalogue, routing, or identity contexts.
 - Inventory manager: a user with the dedicated `inventory-manager` realm role
   — used for stock-only management and navigation.
 - Manage grant: permission to create materials and post movements — used in
-  authorization and UI controls; granted for stock to administrators and
-  inventory managers only.
+  authorization and UI controls, including material lifecycle actions;
+  granted for stock to administrators and inventory managers only.
 - View grant: permission to read materials, movements, and levels — used in
   authorization and navigation.
 
@@ -66,7 +66,9 @@ order, catalogue, routing, or identity contexts.
 - Material aggregate: identity (id, code, label, kind, unit, optional supplier
   reference, active flag). Invariants: code is 1–128 characters and unique
   case-insensitively, kind is one of the declared values, unit is non-blank,
-  inactive materials reject new movements but remain readable.
+  inactive materials reject new movements but remain readable. A material
+  with movement history cannot be hard-deleted; deactivation retains its
+  identity and history.
 - StockMovement entity: immutable ledger row (id, material, location,
   movement type, quantity/delta, reason, actor, idempotency key, created_at).
   Actor + key is unique; an identical normalized payload replays the original
@@ -88,8 +90,10 @@ order, catalogue, routing, or identity contexts.
   serializes the actor/key, locks the material before checking the resulting
   balance, and inserts the immutable movement in one transaction. The
   actor/key uniqueness constraint remains the durable idempotency invariant.
-  No transaction spans Material and Movement as separate aggregates beyond
-  that single write; level reads do not write.
+  Deactivation and deletion also lock the material row; deletion checks for
+  movement history in that transaction. These lifecycle writes serialize
+  against movement posting so a concurrent write cannot bypass the history
+  rule. Level reads do not write.
 
 ## Integration style
 

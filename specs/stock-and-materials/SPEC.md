@@ -245,10 +245,19 @@ screen.
   3. Event/messaging contract now — no consumer exists yet.
 - **Decision & why:** option 2 for REST. Materials use normal CRUD with
   deactivate-not-delete for materials that have movements; movements expose
-  create/list only — no update or delete.
+  create/list only — no update or delete. For material lifecycle, managers use
+  `POST /api/stock/materials/{id}/deactivate` to mark a material inactive.
+  `DELETE /api/stock/materials/{id}` hard-deletes only when no movement
+  history exists and returns a typed `409 MATERIAL_HAS_MOVEMENTS` otherwise.
+  Material list responses include the derived `hasMovements` flag so the UI
+  can offer deactivation for materials with history and deletion only for
+  unused materials. Both lifecycle writes lock the material row before
+  checking or changing state, serializing them with movement writes.
 - **Consequences:** positive — contract is generated from code and errors stay
-  typed; negative — adding the OpenAPI extension is a dependency choice wave 1
-  must verify.
+  typed, and the UI can present the safe lifecycle action without a
+  per-material follow-up query. Negative — lifecycle routes and the additive
+  `hasMovements` response field become part of the REST contract; adding the
+  OpenAPI extension is a dependency choice wave 1 must verify.
 - **Reversibility:** two-way door; OpenAPI can be extended or replaced without
   changing domain rules.
 

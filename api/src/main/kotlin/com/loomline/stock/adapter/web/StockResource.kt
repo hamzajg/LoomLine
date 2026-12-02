@@ -3,8 +3,11 @@ package com.loomline.stock.adapter.web
 import com.loomline.identity.adapter.web.AccessPolicy
 import com.loomline.stock.application.StockApplicationService
 import com.loomline.stock.domain.Material
+import com.loomline.stock.domain.MaterialDeactivateResult
+import com.loomline.stock.domain.MaterialDeleteResult
 import com.loomline.stock.domain.MaterialInput
 import com.loomline.stock.domain.MaterialListResult
+import com.loomline.stock.domain.MaterialSummary
 import com.loomline.stock.domain.MaterialWriteResult
 import com.loomline.stock.domain.MovementInput
 import com.loomline.stock.domain.MovementPagePosition
@@ -17,10 +20,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import jakarta.inject.Inject
 import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.HeaderParam
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
+import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.MediaType
@@ -66,9 +71,11 @@ data class MaterialResponse(
     val unit: String,
     val supplierRef: String?,
     val active: Boolean,
+    @field:Schema(description = "True when movement history prevents hard deletion.")
+    val hasMovements: Boolean,
 ) {
     companion object {
-        fun from(material: Material) = MaterialResponse(
+        fun from(material: Material, hasMovements: Boolean = false) = MaterialResponse(
             id = material.id,
             code = material.code,
             label = material.label,
@@ -76,7 +83,11 @@ data class MaterialResponse(
             unit = material.unit,
             supplierRef = material.supplierRef,
             active = material.active,
+            hasMovements = hasMovements,
         )
+
+        fun from(summary: MaterialSummary) =
+            from(summary.material, summary.hasMovements)
     }
 }
 
@@ -151,7 +162,7 @@ class StockResource(
         policy.require("stock")
         return when (val result = service.listMaterials(kind, query)) {
             is MaterialListResult.Found ->
-                Response.ok(result.materials.map(MaterialResponse::from)).build()
+                Response.ok(result.materials.map { MaterialResponse.from(it) }).build()
             is MaterialListResult.Invalid ->
                 invalid("The material filter is invalid.", result.fieldErrors)
         }
@@ -170,6 +181,52 @@ class StockResource(
                 invalid("The material could not be saved.", result.fieldErrors)
             MaterialWriteResult.Duplicate ->
                 conflict("DUPLICATE", "A material with this code already exists.")
+        }
+    }
+
+    @POST
+    @Path("/materials/{id}/deactivate")
+    @APIResponse(
+        responseCode = "200",
+        description = "The material is inactive and remains readable with its movement history.",
+        content = [Content(schema = Schema(implementation = MaterialResponse::class))],
+    )
+    @APIResponse(
+        responseCode = "404",
+        description = "The material does not exist.",
+        content = [Content(schema = Schema(implementation = StockErrorResponse::class))],
+    )
+    fun deactivateMaterial(@PathParam("id") id: UUID): Response {
+        policy.require("stock", manage = true)
+        return when (val result = service.deactivateMaterial(id)) {
+            is MaterialDeactivateResult.Deactivated ->
+                Response.ok(MaterialResponse.from(result.summary)).build()
+            MaterialDeactivateResult.NotFound ->
+                notFound("MATERIAL_NOT_FOUND", "The material does not exist.")
+        }
+    }
+
+    @DELETE
+    @Path("/materials/{id}")
+    @APIResponse(responseCode = "204", description = "The unused material was deleted.")
+    @APIResponse(
+        responseCode = "404",
+        description = "The material does not exist.",
+        content = [Content(schema = Schema(implementation = StockErrorResponse::class))],
+    )
+    @APIResponse(
+        responseCode = "409",
+        description = "The material has movement history and cannot be deleted.",
+        content = [Content(schema = Schema(implementation = StockErrorResponse::class))],
+    )
+    fun deleteMaterial(@PathParam("id") id: UUID): Response {
+        policy.require("stock", manage = true)
+        return when (service.deleteMaterial(id)) {
+            MaterialDeleteResult.Deleted -> Response.noContent().build()
+            MaterialDeleteResult.NotFound ->
+                notFound("MATERIAL_NOT_FOUND", "The material does not exist.")
+            MaterialDeleteResult.HasMovements ->
+                conflict("MATERIAL_HAS_MOVEMENTS", "Materials with movement history cannot be deleted.")
         }
     }
 
@@ -271,6 +328,11 @@ class StockResource(
 
     private fun conflict(code: String, message: String) =
         Response.status(Response.Status.CONFLICT)
+            .entity(StockErrorResponse(code = code, message = message))
+            .build()
+
+    private fun notFound(code: String, message: String) =
+        Response.status(Response.Status.NOT_FOUND)
             .entity(StockErrorResponse(code = code, message = message))
             .build()
 

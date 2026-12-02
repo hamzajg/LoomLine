@@ -10,13 +10,13 @@
 | 4 | Stock levels are derived for every active material/location… | Every active material/location pair has a derived level, Keep stock levels scoped by location | 3, 5 | — |
 | 5 | Managers can work materials, movements, and levels from the… | Post a movement from the stock screen, Show an empty stock workspace with a create path | 2 | App.test.tsx |
 | 6 | Administrators can assign the inventory-manager role; it… | Administrator can assign the inventory-manager role, Deny stock manage actions without the manage grant, Inventory-manager role grants stock-only management, View stock levels read-only as supervisor | 1, 2, 3 | App.test.tsx |
-| 7 | Inventory guardrails hold: adjustment reason, no negative… | Adjust stock with a required reason, Block new movements for inactive materials, Concurrent issues cannot drive a location below zero, Prevent deleting a material that has movements, Reject an adjustment that would make the balance negative, Reject an adjustment without a reason, Reject an issue that would make the balance negative, Reject reusing an idempotency key with a different movement payload, Retry after timeout does not duplicate a movement | 1, 3 | (weak) App.test.tsx, OrderDetailPage.test.tsx |
+| 7 | Inventory guardrails hold: adjustment reason, no negative… | Adjust stock with a required reason, Block new movements for inactive materials, Concurrent issues cannot drive a location below zero, Prevent deleting a material that has movements, Reject an adjustment that would make the balance negative, Reject an adjustment without a reason, Reject an issue that would make the balance negative, Reject reusing an idempotency key with a different movement payload, Retry after timeout does not duplicate a movement | 1, 3 | App.test.tsx |
 | 8 | Stock movement history and derived levels survive an… | Reloads preserve movements and derived levels | 4 | — |
 | 9 | Movement history is returned in bounded, stable cursor pages | Page through stock movements by cursor | 1 | (weak) App.test.tsx |
 
 ## Scenario coverage
 
-- Scenarios: 27 total, 3 with detected test evidence, 10 with weak (token-match) evidence only, 14 without
+- Scenarios: 27 total, 5 with detected test evidence, 9 with weak (token-match) evidence only, 13 without
 - ~ `Create a material with a stable code` (@w1)
 - ✗ `Administrator can assign the inventory-manager role` (@w1)
 - ~ `Inventory-manager role grants stock-only management` (@w1)
@@ -31,7 +31,7 @@
 - ✓ `Post a movement from the stock screen` (@w2)
 - ✓ `View stock levels read-only as supervisor` (@w2)
 - ✓ `Show an empty stock workspace with a create path` (@w2)
-- ~ `Adjust stock with a required reason` (@w3)
+- ✓ `Adjust stock with a required reason` (@w3)
 - ~ `Reject an adjustment without a reason` (@w3)
 - ✗ `Reject an issue that would make the balance negative` (@w3)
 - ✗ `Reject an adjustment that would make the balance negative` (@w3)
@@ -42,7 +42,7 @@
 - ✗ `Reloads preserve movements and derived levels` (@w4)
 - ✗ `Every active material/location pair has a derived level` (@w5)
 - ✗ `Keep stock levels scoped by location` (@w3)
-- ✗ `Prevent deleting a material that has movements` (@w3)
+- ✓ `Prevent deleting a material that has movements` (@w3)
 - ~ `Deny stock manage actions without the manage grant` (@w3)
 
 ## Maturity coverage
@@ -73,9 +73,9 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
 ## Gaps
 
-- 14 scenario(s) lack detected test evidence — verify manually or add checks
-- 10 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
-- AC(s) AC4, AC7, AC8 lack strong test evidence — add tests or record ## Manual verification
+- 13 scenario(s) lack detected test evidence — verify manually or add checks
+- 9 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
+- AC(s) AC4, AC8 lack strong test evidence — add tests or record ## Manual verification
 - Wave(s) 3, 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
 
 Note: 'no evidence' means neither the scenario name nor a
@@ -91,18 +91,21 @@ evidence or a `## Manual verification` entry per AC.
      Preserved across ship_validate reruns; the delivery auditor
      still verifies each claim. -->
 
-Wave-one API evidence below is recorded here because the traceability scanner
-does not index the project's `*IT.kt` integration-test filenames. This does
-not claim the remaining later-wave scenarios are complete.
+Wave 1 and Wave 3 API evidence below is recorded here because the traceability
+scanner does not index the project's `*IT.kt` integration-test filenames.
+This does not claim that later-wave scenarios are complete.
 
 - AC 1 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` exercises material creation, filtering, and case-insensitive duplicate-code rejection.
 - AC 2 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` verifies receipts, issues, identical retries, and concurrent same-key submission create one movement.
 - AC 3 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` verifies typed errors for unknown material/location, invalid precision/quantity, and missing idempotency key.
-- AC 6 — JDK 25 `./gradlew :api:test` → passed; `RoleAccessIT` and `StockInventoryIT` verify administrator role assignment and stock-only/read-only grants.
+- AC 6 — JDK 25 `./gradlew :api:test` → passed; `RoleAccessIT` and `StockInventoryIT` verify administrator role assignment, stock-only/read-only grants, and Wave 3 lifecycle writes denied to a supervisor without `stock.manage`.
 - AC 9 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` verifies two-page cursor traversal, invalid cursors/limits, and generated OpenAPI metadata.
+- AC 7 — JDK 25 `./gradlew :api:test` → passed (139 API tests); `StockInventoryIT` verifies adjustment reason and signed quantity, missing-reason rejection, negative issue/adjustment rejection, inactive-material rejection with history retained, concurrent issue protection, typed delete conflict, lifecycle/delete race handling, and manage authorization.
 
-AC 4, AC 5, AC 7, and AC 8 include scenarios assigned to later waves and are
-not accepted as complete by this wave-one evidence.
+Wave 3 also verifies the `Keep stock levels scoped by location` scenario in
+`StockInventoryIT`; this proves independent MAIN/SECONDARY balances only. The
+every-active-material/location coverage criterion remains pending Wave 5.
+Wave 4 reload durability and Wave 5 zero-level coverage are still outstanding.
 
 ## Outcome follow-up
 
