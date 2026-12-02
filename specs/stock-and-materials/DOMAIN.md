@@ -21,19 +21,23 @@ order, catalogue, routing, or identity contexts.
 - Stock location: a seeded place where stock is held, such as `MAIN` or
   `SECONDARY` — used as the location half of every movement and level.
 - Stock movement: one immutable record of stock entering, leaving, or being
-  corrected — used in the movement ledger and audit.
+  corrected — used in the movement ledger, audit, and request-retry contract.
 - Movement type: `RECEIPT`, `ISSUE`, or `ADJUSTMENT` — used in movement
   validation and UI labels.
-- Quantity: positive units for `RECEIPT` and `ISSUE`; non-zero signed delta for
-  `ADJUSTMENT` — used in movement payloads and level math.
+- Quantity: positive amount for `RECEIPT` and `ISSUE`; non-zero signed delta
+  for `ADJUSTMENT`; `kg` and `m` allow up to three decimals, while `pcs` is
+  integral — used in movement payloads and level math.
 - Adjustment reason: mandatory explanation for `ADJUSTMENT` — used in
   correction workflows and audit.
 - Stock level: derived balance for one material at one location — used in
   level reads and availability checks.
 - Active material: a material that may receive new movements — used in
   validation and deactivate flows.
+- Inventory manager: a user with the dedicated `inventory-manager` realm role
+  — used for stock-only management and navigation.
 - Manage grant: permission to create materials and post movements — used in
-  authorization and UI controls.
+  authorization and UI controls; granted for stock to administrators and
+  inventory managers only.
 - View grant: permission to read materials, movements, and levels — used in
   authorization and navigation.
 
@@ -43,6 +47,8 @@ order, catalogue, routing, or identity contexts.
   derived stock levels. It is the only writer of stock truth in this feature.
 - Identity/access context owns roles and section grants. Inventory depends on
   it for `stock.view` / `stock.manage` decisions; it does not own user records.
+  The `inventory-manager` role grants stock view/manage only; administrators
+  retain all grants, while planners and supervisors remain stock view-only.
 - Production catalogue context owns sellable articles, colours, sizes, and
   routing reference data. It remains separate from raw-material inventory.
 - Order/production context owns orders, composition, lifecycle, and routing.
@@ -51,30 +57,39 @@ order, catalogue, routing, or identity contexts.
   Inventory has no dependency on Orders in v1; a future BOM/consumption
   feature must translate order demand into material movements explicitly.
 - New concepts introduced: material, stock location, stock movement, movement
-  type, adjustment reason, stock level. Locations are borrowed reference data
-  expanded into a first-class inventory key.
+  type, adjustment reason, stock level, and the stock-only inventory-manager
+  role. Locations are borrowed reference data expanded into a first-class
+  inventory key.
 
 ## Domain model
 
 - Material aggregate: identity (id, code, label, kind, unit, optional supplier
-  reference, active flag). Invariants: code unique case-insensitively, kind is
-  one of the declared values, unit is non-blank, inactive materials reject new
-  movements but remain readable.
+  reference, active flag). Invariants: code is 1–128 characters and unique
+  case-insensitively, kind is one of the declared values, unit is non-blank,
+  inactive materials reject new movements but remain readable.
 - StockMovement entity: immutable ledger row (id, material, location,
-  movement type, quantity/delta, reason, actor, created_at). Invariants:
+  movement type, quantity/delta, reason, actor, idempotency key, created_at).
+  Actor + key is unique; an identical normalized payload replays the original
+  result, while a different payload conflicts. Invariants:
   material and location must exist and be usable; `RECEIPT`/`ISSUE` quantity is
-  a positive integer; `ADJUSTMENT` delta is non-zero and requires a reason;
-  resulting balance must not go negative for `ISSUE` or negative `ADJUSTMENT`
-  under the proposed rule pending gate `G4`.
+  positive; `kg` and `m` quantities have at most three decimals, `pcs`
+  quantities are integral, and `ADJUSTMENT` delta is non-zero and requires a
+  reason;
+  every new movement requires an active material; resulting balance must not
+  go negative for `ISSUE` or negative `ADJUSTMENT`.
 - StockLocation reference: seeded read-only aggregate/value set (`MAIN`,
   `SECONDARY` in demo data). Invariant: locations are stable keys; no CRUD in
   v1.
 - StockLevel read model: derived `SUM(delta)` grouped by material + location.
-  It is not a second write model; it is computed or projected from movements.
+  It includes every active material/location pair, defaulting to zero when no
+  movements exist. It is not a second write model; it is computed or projected
+  from movements and reference data.
 - Transaction boundary: posting a movement validates the material/location,
-  checks the resulting balance when required, and inserts the immutable
-  movement in one transaction. No transaction spans Material and Movement as
-  separate aggregates beyond that single write; level reads do not write.
+  serializes the actor/key, locks the material before checking the resulting
+  balance, and inserts the immutable movement in one transaction. The
+  actor/key uniqueness constraint remains the durable idempotency invariant.
+  No transaction spans Material and Movement as separate aggregates beyond
+  that single write; level reads do not write.
 
 ## Integration style
 

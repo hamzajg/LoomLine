@@ -87,6 +87,7 @@ const en: Record<string, string> = {
   "role.administrator": "Administrator",
   "role.production-planner": "Production planner",
   "role.production-supervisor": "Production supervisor",
+  "role.inventory-manager": "Inventory manager",
 
   catalogueTitle: "Catalogue",
   "catalogue.articles": "Articles",
@@ -211,6 +212,7 @@ const fr: Record<string, string> = {
   "role.administrator": "Administrateur",
   "role.production-planner": "Planificateur de production",
   "role.production-supervisor": "Superviseur de production",
+  "role.inventory-manager": "Gestionnaire de stock",
 
   catalogueTitle: "Catalogue",
   "catalogue.articles": "Articles",

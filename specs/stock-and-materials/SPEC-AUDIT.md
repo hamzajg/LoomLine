@@ -1,23 +1,23 @@
 # Delivery audit — stock-and-materials (spec)
 
-- Repo: `~/factory/openharness/sources/LoomLine`
+- Repo: `~/factory/openharness/sources/LoomLine-stock-and-materials-discovery`
 - Spec: `specs/stock-and-materials`
-- Generated: 2026-11-22T09:12:23Z
+- Generated: 2026-12-02T08:52:47Z
 - Phase: **spec**
 - Findings: **0 blockers · 0 concerns · 0 unverified**
 - This is a deterministic evidence brief, not a verdict. The `delivery-auditor` re-verifies it and fills the verdict.
 
 ## What was checked
 
-- Acceptance criteria: 7
-- Scenarios: 15 (3 wave tags)
-- Backlog items: 6
-- Waves: 3
-- Gates: 7
-- Validation rows: 0
-- Path claims checked: 2
+- Acceptance criteria: 9
+- Scenarios: 27 (5 wave tags)
+- Backlog items: 9
+- Waves: 5
+- Gates: 12
+- Validation rows: 9
+- Path claims checked: 14
 - Changed files: 0
-- In-scope paths: none recorded
+- In-scope paths: `api/build.gradle.kts`, `api/src/main/kotlin/com/loomline/identity/domain/AccessMap.kt`, `api/src/main/kotlin/com/loomline/stock`, `api/src/main/resources/application.properties`, `api/src/main/resources/db/migration/V4__stock_inventory.sql`, `api/src/main/resources/db/seed/R__seed_stock_data.sql`, `api/src/test/kotlin/com/loomline/identity/adapter/web`, `api/src/test/kotlin/com/loomline/stock/adapter/web`
 
 ## Blockers
 
@@ -31,22 +31,15 @@ None.
 
 None.
 
-## Verdict (agent fills after verifying the code)
+## Verdict
 
 ```
 AUDIT: PASS
 PHASE: spec
-BLOCKERS: 0 confirmed — deterministic brief found no missing artifacts, dangling
-  scenario/AC references, or hallucinated path claims.
-CONCERNS: 0 — LOOP.md now exists with G0/G1/G2/G3/G6 met and G4/G5 pending for
-  humans before wave 1.
-UNVERIFIED: none — semantic fit was checked against SPEC.md, DOMAIN.md,
-  EXAMPLES.feature, BACKLOG.md, GATES.md, SEED-DATA.md, WAVES.md and the existing
-  order/catalogue/identity specs.
-EVIDENCE: `review_delivery --phase=spec --write` brief; read SPEC.md, DOMAIN.md,
-  GATES.md, EXAMPLES.feature, BACKLOG.md, SEED-DATA.md, WAVES.md; compared with
-  specs/order-composition and specs/production-routing conventions; removed
-  non-product references before commit.
+BLOCKERS: 0
+CONCERNS: none
+UNVERIFIED: none for the spec phase; runtime behavior remains a delivery concern.
+EVIDENCE: `review_delivery --phase=spec --write --force` reported zero findings; reviewed SPEC.md, DOMAIN.md, EXAMPLES.feature, WAVES.md, GATES.md, the pagination decision D12, and nine acceptance-criteria trace rows.
 ```
 
 Rules: `BLOCK` on any confirmed blocker, hallucinated claim, or

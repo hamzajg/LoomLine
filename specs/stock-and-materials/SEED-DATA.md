@@ -1,9 +1,10 @@
 # Seed data — stock-and-materials
 
-Contract for demo/test reference data. Wave 1 implements this as idempotent
-seed rows alongside the existing reference seed; production deployments create
-the same reference data through the application or migrations, not by relying
-on dev-only seeds.
+Contract for stock reference and demo data. The versioned migration creates
+the read-only stock locations in every environment. The repeatable dev/test
+seed creates demo materials and opening movements; production starts without
+demo materials or fabricated balances, and authorized inventory managers
+create real materials and record the first receipts.
 
 ## Stock locations
 
@@ -29,6 +30,8 @@ Rules for the seed:
 - Codes are unique case-insensitively and stable across environments.
 - `kind` is one of `THREAD`, `SUPPLY`, `FABRIC`.
 - `unit` is a non-blank display unit (`kg`, `pcs`, `m`).
+- `kg` and `m` quantities use up to three decimal places; `pcs` quantities
+  are whole numbers.
 - `supplier_ref` is optional reference text, not a managed supplier record.
 - Materials seed as `active = true`.
 
@@ -47,3 +50,9 @@ activity:
 
 Opening receipts are demo data, not an import path. They must obey the same
 movement validation as user-posted movements.
+
+## Derived levels
+
+The level read includes every active material/location pair, not only pairs
+with movements. Pairs without an opening or user movement report `0`; no
+synthetic zero movement is written to the immutable ledger.
