@@ -1,7 +1,7 @@
 # Decision review brief — Spec: stock-and-materials
 
 - Source: `specs/stock-and-materials/SPEC.md (## Decisions)`
-- Generated: 2026-11-22T09:12:23Z
+- Generated: 2026-12-02T08:51:19Z
 - Detected type: api, data
 - Readiness: **CHALLENGE** (6/6 record elements)
 - This brief is input to judgment, not a verdict. The agent fills the scorecard after reading the code.
@@ -33,19 +33,23 @@ order, catalogue, routing, or identity contexts.
 - Stock location: a seeded place where stock is held, such as `MAIN` or
   `SECONDARY` — used as the location half of every movement and level.
 - Stock movement: one immutable record of stock entering, leaving, or being
-  corrected — used in the movement ledger and audit.
+  corrected — used in the movement ledger, audit, and request-retry contract.
 - Movement type: `RECEIPT`, `ISSUE`, or `ADJUSTMENT` — used in movement
   validation and UI labels.
-- Quantity: positive units for `RECEIPT` and `ISSUE`; non-zero signed delta for
-  `ADJUSTMENT` — used in movement payloads and level math.
+- Quantity: positive amount for `RECEIPT` and `ISSUE`; non-zero signed delta
+  for `ADJUSTMENT`; `kg` and `m` allow up to three decimals, while `pcs` is
+  integral — used in movement payloads and level math.
 - Adjustment reason: mandatory explanation for `ADJUSTMENT` — used in
   correction workflows and audit.
 - Stock level: derived balance for one material at one location — used in
   level reads and availability checks.
 - Active material: a material that may receive new movements — used in
   validation and deactivate flows.
+- Inventory manager: a user with the dedicated `inventory-manager` realm role
+  — used for stock-only management and navigation.
 - Manage grant: permission to create materials and post movements — used in
-  authorization and UI controls.
+  authorization and UI controls; granted for stock to administrators and
+  inventory managers only.
 - View grant: permission to read materials, movements, and levels — used in
   authorization and navigation.
 
@@ -55,6 +59,8 @@ order, catalogue, routing, or identity contexts.
   derived stock levels. It is the only writer of stock truth in this feature.
 - Identity/access context owns roles and section grants. Inventory depends on
   it for `stock.view` / `stock.manage` decisions; it does not own user records.
+  The `inventory-manager` role grants stock view/manage only; administrators
+  retain all grants, while planners and supervisors remain stock view-only.
 - Production catalogue context owns sellable articles, colours, sizes, and
   routing reference data. It remains separate from raw-material inventory.
 - Order/production context owns orders, composition, lifecycle, and routing.
@@ -63,43 +69,53 @@ order, catalogue, routing, or identity contexts.
   Inventory has no dependency on Orders in v1; a future BOM/consumption
   feature must translate order demand into material movements explicitly.
 - New concepts introduced: material, stock location, stock movement, movement
-  type, adjustment reason, stock level. Locations are borrowed reference data
-  expanded into a first-class inventory key.
+  type, adjustment reason, stock level, and the stock-only inventory-manager
+  role. Locations are borrowed reference data expanded into a first-class
+  inventory key.
 
 ## Domain model
 
 - Material aggregate: identity (id, code, label, kind, unit, optional supplier
-  reference, active flag). Invariants: code unique case-insensitively, kind is
-  one of the declared values, unit is non-blank, inactive materials reject new
-  movements but remain readable.
+  reference, active flag). Invariants: code is 1–128 characters and unique
+  case-insensitively, kind is one of the declared values, unit is non-blank,
+  inactive materials reject new movements but remain readable.
 - StockMovement entity: immutable ledger row (id, material, location,
-  movement type, quantity/delta, reason, actor, created_at). Invariants:
-  material and location must exist and be usable; `RECEIPT`/`ISSUE` quantity is
-  a positive integer; `ADJUSTMENT` delta is non-zero and requires a reason;
-  resulting balance must not go negative for `ISSUE` or negative `ADJUSTMENT`
-  under the proposed rule pending gate `G4`.
-- StockLocation reference: seeded read-only aggregate/value set (`MAIN`,
-  `SECONDARY` in demo data). Invariant: locations are stable keys; no CRUD in
-  v1.
-- StockLevel read model: derived `SUM(delta)` grouped by material + location.
-  It is not a second write model; it is computed or projected from movements.
-- Transaction boundary: posting a move
+  movement type, quantity/delta, reason, actor, idempotency key, created_at).
+  Actor + key is unique; an identical normalized payload replays the original
+  result, while a different payload
 
 **Alternatives on record (verify they are credible, not strawmen):**
-- Material masters: stable code, label, kind (THREAD, SUPPLY, FABRIC), unit, optional supplier reference, active flag, create/list/filter. - Stock locations as se
-- view grants. - REST contract documented by the generated OpenAPI output for the new endpoints
-- A mutable quantity_on_hand column is simplest to read but lets updates bypass the movement record; separate balance + movement writes can diverge under retries 
-- Dual-write balance and movement in one transaction — faster reads, but two writers for one truth and more failure modes. - Decision & why: option 2.
+- D1/D2 compare mutable balances and signed deltas with an append-only typed
+  ledger and derived levels (`SPEC.md:156-196`).
+- D3/D4 keep materials separate from sellable articles and locations seeded
+  as reference data (`SPEC.md:199-234`).
+- D5 chooses generated REST/OpenAPI over hand-maintained docs or unused
+  messaging (`SPEC.md:236-254`).
+- D6-D9 record the owner-approved movement, access, level-coverage, and
+  precision rules (`SPEC.md:255-342`).
+- D10/D11 compare duplicate-prone retries and coarse locking with durable
+  actor-scoped idempotency and per-material serialization
+  (`SPEC.md:343-397`).
+- D12 compares unbounded results and offsets with bounded keyset pagination
+  (`SPEC.md:398-416`).
 
 ## Evidence signals (heuristic — verify before acting)
 
-- `api/src/main/kotlin/com/loomline/order` — 24 source file(s); not a domain path, so layering checks were skipped
-- `api/src/main/kotlin/com/loomline/identity` — no test file references this code (heuristic)
-- `api/src/main/kotlin/com/loomline/identity` — 8 source file(s); not a domain path, so layering checks were skipped
-- `web/src/pages` — 13 source file(s); not a domain path, so layering checks were skipped
-- `api/src/main/resources/db/migration` — no source files found to inspect
+- `api/src/main/kotlin/com/loomline/stock/domain/StockInventory.kt` looks like a domain/core path — checking layering purity
+- `api/src/main/kotlin/com/loomline/stock/domain/StockInventory.kt` — no test file references this code (heuristic)
+- `api/src/main/kotlin/com/loomline/stock/domain/StockInventory.kt` — no framework/IO imports detected in domain code (good)
+- `api/src/main/kotlin/com/loomline/stock/adapter/web/StockResource.kt` — no test file references this code (heuristic)
+- `api/src/main/kotlin/com/loomline/stock/adapter/web/StockResource.kt` — 1 source file(s); not a domain path, so layering checks were skipped
+- `api/src/main/kotlin/com/loomline/stock/adapter/persistence/StockStoreAdapter.kt` — no test file references this code (heuristic)
+- `api/src/main/kotlin/com/loomline/stock/adapter/persistence/StockStoreAdapter.kt` — 1 source file(s); not a domain path, so layering checks were skipped
+- `api/src/test/kotlin/com/loomline/stock/adapter/web/StockInventoryIT.kt` — no test file references this code (heuristic)
+- `api/src/test/kotlin/com/loomline/stock/adapter/web/StockInventoryIT.kt` — 1 source file(s); not a domain path, so layering checks were skipped
 
-Inspected: `api/src/main/kotlin/com/loomline/order`, `api/src/main/kotlin/com/loomline/identity`, `web/src/pages`, `api/src/main/resources/db/migration`
+Inspected: `api/src/main/kotlin/com/loomline/stock/domain/StockInventory.kt`, `api/src/main/kotlin/com/loomline/stock/adapter/web/StockResource.kt`, `api/src/main/kotlin/com/loomline/stock/adapter/persistence/StockStoreAdapter.kt`, `api/src/test/kotlin/com/loomline/stock/adapter/web/StockInventoryIT.kt`
+
+The code-signal scanner does not discover `*IT.kt` files as test evidence.
+The stock and role integration tests were run directly; this heuristic is not
+treated as a missing-test finding.
 
 ## Design moves to test
 
@@ -187,32 +203,24 @@ Inspected: `api/src/main/kotlin/com/loomline/order`, `api/src/main/kotlin/com/lo
 
 | Lens | Score | Evidence (file:line, test, benchmark) | Action |
 |------|-------|----------------------------------------|--------|
-| Problem & forces | 4 | SPEC.md `## Value contract` names inventory truth, stock visibility, and the cost of unrecorded movement; `## Experience` names planner/supervisor journeys. | Keep the numeric target and baseline tied to seeded demo data so wave evidence can prove it. |
-| Value & economics | 4 | SPEC.md value contract gives users, baseline, target indicator, economic hypothesis, and owner/date; outcome stays post-release learning per D009. | Do not claim business outcome until `ship_validate`/post-release evidence exists. |
-| Alternatives & tradeoffs | 4 | SPEC.md `## Decisions` D1–D5 records derived levels vs mutable balance, movement model, material boundary, seeded locations, and REST/OpenAPI choices with reversibility. | Keep alternatives credible; do not let wave 1 smuggle in a mutable balance column. |
-| Domain fit (DDD) | 4 | DOMAIN.md declares standard tier, inventory bounded context, material/movement/location/level language, and transaction boundary. | Confirm G4 stock rules before coding invariants; DOMAIN.md already flags negative-balance rule as pending. |
-| Architecture & boundaries | 3 | DOMAIN.md separates Inventory from Identity/Catalogue/Orders; SPEC.md D5 chooses generated REST contract. Existing code has Quarkus resources and React pages but no stock module yet. | Wave 1 must keep policy in domain use cases and adapters thin; verify OpenAPI output exists before claiming the contract. |
-| Testable design | 4 | EXAMPLES.feature maps scenarios to @w1/@w2/@w3; BACKLOG.md/WAVES.md give three independently shippable waves; existing LoomLine tests use JUnit/React Testing Library. | Each wave needs RED→GREEN→REFACTOR evidence and scenario-named tests. |
-| Craftsmanship | 4 | SPEC.md/DOMAIN.md use domain names, explicit invariants, append-only ledger, seeded locations, and small wave scope. | Avoid speculative warehouse/location CRUD or BOM links in v1. |
-| Decision record | 4 | SPEC.md `## Decisions` has context, alternatives, decision, consequences, reversibility, and revisit triggers for D1–D5. | Record G4/G5 human decisions in LOOP.md before wave 1 rather than editing SPEC silently. |
+| Problem & forces | 4 | `SPEC.md:7-32` names the shop-floor availability gap and users; off-system cost is explicitly unverified. | Preserve the honest baseline; validate actual operating pain after release. |
+| Value & economics | 3 | `SPEC.md:34-72` defines 100% level coverage and a 30-day review, but no quantified ROI. | Measure coverage and adoption; do not claim savings without evidence. |
+| Alternatives & tradeoffs | 4 | `SPEC.md:156-416` compares ledger, idempotency, locking, and pagination alternatives with consequences and reversibility. | Revisit projection and paging choices if measured reads or ledger growth warrant it. |
+| Domain fit (DDD) | 5 | `DOMAIN.md:15-103` names the inventory context, invariants, and transaction boundary. | Keep stock independent of order consumption in v1. |
+| Architecture & boundaries | 4 | `StockInventory.kt`, `StockStoreAdapter.kt`, and `StockResource.kt` separate rules, persistence, and HTTP; Postgres tests cover actor/key and material locks. | Retain PostgreSQL integration coverage for locking and cursor queries. |
+| Testable design | 4 | `StockInventoryIT.kt` covers material writes, movement validation, idempotency, concurrent writes, access, and cursor traversal; full `:api:test` passes. | Add wave-three adjustment/deactivation tests and wave-four restart proof before feature finish. |
+| Craftsmanship | 4 | The ledger is append-only, errors are typed, reads are bounded, and the migration adds list indexes. | Keep UI pagination and error handling aligned with the generated OpenAPI contract. |
+| Decision record | 4 | D6-D12 record product-owner choices, consequences, dates, and revisit paths. | Reopen the contract on the 30-day outcome review or material query/lock contention. |
 
 ## Verdict (agent fills)
 
 ```
 VERDICT: ACCEPT
-STEELMAN: The strongest version is a small inventory context with immutable
-  movements, derived levels, seeded locations, explicit material/movement
-  validation, generated REST contract, and access enforced by existing section
-  grants — enough to make stock truth usable without prematurely modeling
-  purchasing, warehouses, BOMs, or spare parts.
-SMALLEST NEXT STEP: Get human confirmation for G4 stock rules and G5 access
-  matrix, then start wave 1 with material masters + movement ledger + derived
-  levels and scenario-named failing tests.
-REVISIT TRIGGER: Reopen if stock volume needs multiple real warehouses, if
-  order consumption/BOM becomes the next feature, if negative-stock policy is
-  challenged by production, or if OpenAPI/REST contract cannot be generated
-  cleanly from the Quarkus endpoints.
+STEELMAN: The feature keeps stock truth in an immutable ledger, protects retries and concurrent balances at the database boundary, and now bounds movement-history reads with stable cursors; its role contract is least-privilege and its staged waves keep the larger UX and outcome work explicit.
+SMALLEST NEXT STEP: Build the stock screens in wave two against the generated API, preserving cursor/filter state and role-based view/manage behavior.
+REVISIT TRIGGER: At the product owner's 30-day review, check 100% active material/location level coverage, adoption, duplicate/negative movement incidents, and movement-query latency; revisit projection, cursor size, or locking if the measured outcomes miss targets or contention becomes material.
 ```
 
-Run the review with `/challenge-decision` and the `decision-challenger`
-subagent. It is advisory: it never blocks a gate or a merge.
+Wave 1 API tests pass; the full feature remains in progress. UI workflows,
+wave-three guardrails, restart proof, and outcome coverage are not yet
+validated. The review is advisory and does not claim release readiness.

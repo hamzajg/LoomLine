@@ -7,8 +7,10 @@ both the server-side authorization check (401 unauthenticated, 403 unauthorized)
 and the navigation the shell renders, so it must be explicit and agreed before
 wave 3 lands.
 
-Status of this revision: **agreed — approved by product-owner 2026-11-19**
-(all cells confirmed as proposed, including the three *confirm* cells in §5).
+Status of the baseline matrix: **agreed — approved by product-owner 2026-11-19**
+(all original cells confirmed as proposed, including the three *confirm* cells
+in §5). The stock-specific amendment adding `inventory-manager` was approved by
+the product owner on 2026-12-02; see §9.
 
 ## 1. Why an explicit map
 
@@ -28,19 +30,22 @@ the product owner's confirmation.
 
 ## 2. Roles
 
-The three roles seeded by gate G4 (`deploy/keycloak/loomline-realm.json`,
-`SEED-DATA.md`). Realm role names are the map keys; a Keycloak realm role with a
-name below resolves to its grants, and any role not listed here grants nothing.
+The three baseline roles seeded by gate G4 (`deploy/keycloak/loomline-realm.json`,
+`SEED-DATA.md`), plus the `inventory-manager` role approved by the
+stock-and-materials product owner. Realm role names are the map keys; a
+Keycloak realm role with a name below resolves to its grants, and any role not
+listed here grants nothing.
 
 | Realm role | From SPEC "Users" | Intent |
 |------------|-------------------|--------|
 | `administrator` | Administrator | Owns accounts and every area — the only role that may manage users and roles |
 | `production-planner` | Production planner | Works the orders area: creates and maintains production orders and their references |
 | `production-supervisor` | Production supervisor | Read-only, narrower than the planner: sees production and stock, changes nothing |
+| `inventory-manager` | Inventory manager | Manages stock only; receives no production, commercial, or administration grants |
 
-Section-owner roles (stock, quality, equipment, HR, commercial) are **not** in
-this revision: per `SEED-DATA.md` they arrive with the sections they own. This
-revision covers exactly what wave 3 (US5–US7) needs. See §7 open questions.
+`inventory-manager` is the first section-owner role, introduced with
+stock-and-materials. Other section-owner roles (quality, equipment, HR,
+commercial) remain deferred until their sections arrive.
 
 ## 3. Sections
 
@@ -84,22 +89,22 @@ write.
 Cells are the granted actions; `—` means denied. *confirm* marks the cells the
 product owner should specifically check.
 
-| Section / action | `administrator` | `production-planner` | `production-supervisor` |
-|------------------|-----------------|----------------------|-------------------------|
-| `production` view | view | view | view |
-| `production` manage | manage | manage *(confirm)* | — |
-| `stock` view | view | view *(confirm)* | view |
-| `stock` manage | manage | — | — |
-| `commercial` view | view | view *(confirm)* | — |
-| `commercial` manage | manage | — | — |
-| `quality` view | view | — | — |
-| `quality` manage | manage | — | — |
-| `equipment` view | view | — | — |
-| `equipment` manage | manage | — | — |
-| `hr` view | view | — | — |
-| `hr` manage | manage | — | — |
-| `access` view | access:view | — | — |
-| `access` manage | access:manage | — | — |
+| Section / action | `administrator` | `production-planner` | `production-supervisor` | `inventory-manager` |
+|------------------|-----------------|----------------------|-------------------------|-----------------------|
+| `production` view | view | view | view | — |
+| `production` manage | manage | manage *(confirm)* | — | — |
+| `stock` view | view | view *(confirm)* | view | view |
+| `stock` manage | manage | — | — | manage |
+| `commercial` view | view | view *(confirm)* | — | — |
+| `commercial` manage | manage | — | — | — |
+| `quality` view | view | — | — | — |
+| `quality` manage | manage | — | — | — |
+| `equipment` view | view | — | — | — |
+| `equipment` manage | manage | — | — | — |
+| `hr` view | view | — | — | — |
+| `hr` manage | manage | — | — | — |
+| `access` view | access:view | — | — | — |
+| `access` manage | access:manage | — | — | — |
 
 Reading the matrix:
 
@@ -112,6 +117,8 @@ Reading the matrix:
 - **`production-supervisor`** is a strict subset of the planner: read-only, and
   narrower (no `manage` anywhere, no Commercial). This keeps "narrower scope"
   unambiguous and easy to test.
+- **`inventory-manager`** can read and manage Stock only. It receives no
+  unrelated production, commercial, or administration authority.
 
 ## 6. Enforcement mapping (what wave 3 must implement)
 
@@ -127,6 +134,10 @@ they require:
 | `/api/users` | GET | `access:view` |
 | `/api/users` | POST/PUT | `access:manage` |
 | `/api/roles` | GET | `access:view` |
+
+Stock endpoints introduced by `stock-and-materials` require `stock.view` for
+reads and `stock.manage` for writes; their concrete routes are defined by that
+feature's REST contract.
 
 Rules the checks must honour (AC-9, AC-10, AC-11):
 
@@ -156,9 +167,9 @@ tests.
    `manage` in every domain section, or be confined to `access` (separation of
    duties)? *Proposed: every section (a single super-role for this first
    release).*
-5. **Other roles** — do any section-owner roles (stock-manager, quality-controller,
-   equipment-manager, hr-manager, commercial) need to exist **now**, or do they
-   arrive with their sections as `SEED-DATA.md` states? *Proposed: arrive later.*
+5. **Other roles** — `inventory-manager` is approved for stock-and-materials.
+   Quality-controller, equipment-manager, HR-manager, and commercial roles
+   remain deferred until their sections arrive.
 
 ## 8. On acceptance
 
@@ -167,3 +178,13 @@ recorded `met` with the file as evidence, wave 3 (US5–US7) starts, and rows 2�
 of the enforcement mapping become the wave-3 acceptance tests for AC-9 to AC-12.
 Edited cells are the agreement; the role names must stay in step with
 `deploy/keycloak/loomline-realm.json` and `SEED-DATA.md`.
+
+## 9. Product-owner amendment — stock access
+
+On 2026-12-02, the product owner confirmed gate G5 for
+`stock-and-materials`: add `inventory-manager` with `stock.view` and
+`stock.manage` only. `administrator` retains all section grants;
+`production-planner` and `production-supervisor` remain stock view-only.
+Only administrators may assign roles. This amendment is the approved access
+contract for the stock feature; the code and Keycloak seed are implemented in
+its delivery waves.

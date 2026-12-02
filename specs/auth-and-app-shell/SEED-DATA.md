@@ -33,9 +33,11 @@ added to this import too.
 | `administrator` | Administrator — creates users and assigns roles |
 | `production-planner` | Production planner — works in the orders area |
 | `production-supervisor` | Production supervisor — narrower scope |
+| `inventory-manager` | Inventory manager — manages stock without unrelated section access |
 
-Section-owner roles (stock, quality, equipment, HR) are **not** seeded here;
-they arrive with their sections and are recorded by G3.
+The `inventory-manager` role is added with stock-and-materials. Other
+section-owner roles (quality, equipment, HR, commercial) remain deferred until
+their sections arrive and are recorded by G3.
 
 ## Accounts
 

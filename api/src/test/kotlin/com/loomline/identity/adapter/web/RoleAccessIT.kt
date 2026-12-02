@@ -52,6 +52,20 @@ class RoleAccessIT {
             .body("sections.find { it.id == 'access' }.view", `is`(false))
     }
 
+    @Test
+    @TestSecurity(user = "inventory", roles = ["inventory-manager"])
+    fun `inventory manager can manage stock but has no unrelated section access`() {
+        given()
+            .`when`().get("/api/navigation")
+            .then().statusCode(200)
+            .body("sections.find { it.id == 'stock' }.view", `is`(true))
+            .body("sections.find { it.id == 'stock' }.manage", `is`(true))
+            .body("sections.find { it.id == 'production' }.view", `is`(false))
+            .body("sections.find { it.id == 'access' }.view", `is`(false))
+
+        given().`when`().get("/api/roles").then().statusCode(403)
+    }
+
     // --- API rejects out-of-role actions (US6) ---------------------------------
 
     @Test
@@ -94,6 +108,16 @@ class RoleAccessIT {
 
         given().`when`().get("/api/users").then().statusCode(403)
         given().`when`().get("/api/roles").then().statusCode(403)
+        given().contentType(ContentType.JSON)
+            .body(
+                mapOf(
+                    "username" to "not-an-admin",
+                    "password" to "s3cret",
+                    "role" to "inventory-manager",
+                ),
+            )
+            .`when`().post("/api/users")
+            .then().statusCode(403)
     }
 
     // --- administrator user creation (US7) --------------------------------------
@@ -108,6 +132,7 @@ class RoleAccessIT {
         given().`when`().get("/api/roles").then().statusCode(200)
             .body("find { it.id == 'administrator' }.id", `is`("administrator"))
             .body("find { it.id == 'production-planner' }.id", `is`("production-planner"))
+            .body("find { it.id == 'inventory-manager' }.id", `is`("inventory-manager"))
 
         given().`when`().get("/api/users").then().statusCode(200)
             .body("find { it.username == 'planner' }.roles", hasItem("production-planner"))
@@ -142,6 +167,37 @@ class RoleAccessIT {
             .then().statusCode(201)
             .body("username", `is`("newbie"))
             .body("roles", hasItem("production-supervisor"))
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `administrator can assign the inventory manager role`() {
+        `when`(
+            userAdmin.createUser(
+                NewManagedUser(
+                    username = "stock-manager",
+                    email = "stock-manager@x.io",
+                    firstName = null,
+                    lastName = null,
+                    password = "s3cret",
+                    role = "inventory-manager",
+                ),
+            ),
+        ).thenReturn("stock-manager-id")
+
+        given().contentType(ContentType.JSON)
+            .body(
+                mapOf(
+                    "username" to "stock-manager",
+                    "email" to "stock-manager@x.io",
+                    "password" to "s3cret",
+                    "role" to "inventory-manager",
+                ),
+            )
+            .`when`().post("/api/users")
+            .then().statusCode(201)
+            .body("id", `is`("stock-manager-id"))
+            .body("roles", hasItem("inventory-manager"))
     }
 
     @Test

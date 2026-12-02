@@ -11,7 +11,12 @@ object AccessMap {
 
     val SECTIONS = listOf("production", "stock", "commercial", "quality", "equipment", "hr", "access")
 
-    val ROLES = listOf("administrator", "production-planner", "production-supervisor")
+    val ROLES = listOf(
+        "administrator",
+        "production-planner",
+        "production-supervisor",
+        "inventory-manager",
+    )
 
     private val view = SectionAccess(view = true, manage = false)
     private val manage = SectionAccess(view = true, manage = true)
@@ -27,6 +32,9 @@ object AccessMap {
         "production-supervisor" to mapOf(
             "production" to view,
             "stock" to view,
+        ),
+        "inventory-manager" to mapOf(
+            "stock" to manage,
         ),
     )
 

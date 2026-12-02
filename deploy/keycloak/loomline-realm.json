@@ -24,6 +24,10 @@
       {
         "name": "production-supervisor",
         "description": "Production supervisor \u2014 narrower production scope"
+      },
+      {
+        "name": "inventory-manager",
+        "description": "Inventory manager \u2014 manages stock only"
       }
     ]
   },
