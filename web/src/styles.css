@@ -578,6 +578,53 @@ button:disabled {
   font-size: var(--ll-font-size-2xl);
 }
 
+.stock-page {
+  min-width: 0;
+}
+
+.stock-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ll-space-4);
+}
+
+.stock-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ll-space-3);
+  max-width: 42rem;
+}
+
+.stock-form h2 {
+  margin: 0;
+}
+
+.stock-form .field {
+  margin-bottom: 0;
+}
+
+.stock-form__actions,
+.stock-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ll-space-2);
+}
+
+.stock-pagination {
+  justify-content: flex-end;
+}
+
+.stock-secondary-text {
+  color: var(--ll-color-text-muted);
+  font-weight: var(--ll-font-weight-regular);
+}
+
+.stock-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .orders-page__filters {
   display: flex;
   gap: var(--ll-space-4);
