@@ -60,7 +60,7 @@ Ordered red → green → refactor steps recorded in the wave's
 evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
 - Wave 1: red→green→refactor ✓
-- Wave 2: no bundle recorded
+- Wave 2: red→green→refactor ✓
 - Wave 3: no bundle recorded
 - Wave 4: no bundle recorded
 - Wave 5: no bundle recorded
@@ -76,7 +76,7 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 - 14 scenario(s) lack detected test evidence — verify manually or add checks
 - 10 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
 - AC(s) AC4, AC7, AC8 lack strong test evidence — add tests or record ## Manual verification
-- Wave(s) 2, 3, 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
+- Wave(s) 3, 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
 
 Note: 'no evidence' means neither the scenario name nor a
 token match was found in test files — verify by hand before
