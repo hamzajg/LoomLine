@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { SectionGrant } from "./access";
 import { App } from "./App";
 
@@ -36,6 +37,169 @@ function mockApi(session: unknown, grants: SectionGrant[] = plannerGrants) {
     const url = String(input);
     if (url === "/api/auth/session") return Promise.resolve(jsonResponse(session));
     if (url === "/api/navigation") return Promise.resolve(jsonResponse({ sections: grants }));
+    return Promise.resolve(jsonResponse({}, 404));
+  });
+}
+
+const inventoryManagerGrants = plannerGrants.map((grant) =>
+  grant.id === "stock" ? { ...grant, manage: true } : grant,
+);
+
+type TestStockMaterial = {
+  id: string;
+  code: string;
+  label: string;
+  kind: string;
+  unit: string;
+  supplierRef: string | null;
+  active: boolean;
+};
+
+type TestStockLevel = {
+  materialId: string;
+  materialCode: string;
+  materialLabel: string;
+  locationCode: string;
+  unit: string;
+  quantity: number;
+};
+
+type TestStockMovement = {
+  id: string;
+  materialId: string;
+  materialCode: string;
+  locationCode: string;
+  type: string;
+  quantity: number;
+  reason: string | null;
+  actorId: string;
+  createdAt: string;
+};
+
+const stockMaterial: TestStockMaterial = {
+  id: "material-1",
+  code: "MAT-THREAD-COTTON-20",
+  label: "Cotton thread 20",
+  kind: "THREAD",
+  unit: "kg",
+  supplierRef: "SUP-1",
+  active: true,
+};
+
+const stockLevels: TestStockLevel[] = [
+  {
+    materialId: stockMaterial.id,
+    materialCode: stockMaterial.code,
+    materialLabel: stockMaterial.label,
+    locationCode: "MAIN",
+    unit: "kg",
+    quantity: 70,
+  },
+  {
+    materialId: stockMaterial.id,
+    materialCode: stockMaterial.code,
+    materialLabel: stockMaterial.label,
+    locationCode: "SECONDARY",
+    unit: "kg",
+    quantity: 0,
+  },
+];
+
+const stockMovement: TestStockMovement = {
+  id: "movement-1",
+  materialId: stockMaterial.id,
+  materialCode: stockMaterial.code,
+  locationCode: "MAIN",
+  type: "RECEIPT",
+  quantity: 70,
+  reason: "opening stock",
+  actorId: "inventory",
+  createdAt: "2026-12-02T09:00:00Z",
+};
+
+function mockStockApi(
+  session: unknown,
+  grants: SectionGrant[],
+  initial: {
+    materials?: TestStockMaterial[];
+    levels?: TestStockLevel[];
+    movements?: TestStockMovement[];
+    nextCursor?: string | null;
+    movementFailure?: { message: string; fieldErrors: Record<string, string> };
+  } = {},
+) {
+  let materials = initial.materials ?? [stockMaterial];
+  let levels = initial.levels ?? stockLevels;
+  const movements = initial.movements ?? [stockMovement];
+  let postedMovement: TestStockMovement | null = null;
+
+  fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === "/api/auth/session") return Promise.resolve(jsonResponse(session));
+    if (url === "/api/navigation") return Promise.resolve(jsonResponse({ sections: grants }));
+    if (url === "/api/stock/materials" && init?.method === "POST") {
+      const body = JSON.parse(String(init.body)) as Partial<typeof stockMaterial>;
+      const created = { ...stockMaterial, ...body, id: "material-new" };
+      materials = [...materials, created];
+      return Promise.resolve(jsonResponse(created, 201));
+    }
+    if (url.startsWith("/api/stock/materials")) {
+      return Promise.resolve(jsonResponse(materials));
+    }
+    if (url.startsWith("/api/stock/movements") && init?.method === "POST") {
+      if (initial.movementFailure) {
+        return Promise.resolve(
+          jsonResponse(
+            {
+              code: "VALIDATION_FAILED",
+              ...initial.movementFailure,
+            },
+            400,
+          ),
+        );
+      }
+      const body = JSON.parse(String(init.body)) as {
+        materialCode: string;
+        locationCode: string;
+        type: string;
+        quantity: number;
+      };
+      postedMovement = {
+        ...stockMovement,
+        id: "movement-new",
+        materialCode: body.materialCode,
+        locationCode: body.locationCode,
+        type: body.type,
+        quantity: body.quantity,
+        reason: null,
+        createdAt: "2026-12-02T09:30:00Z",
+      };
+      levels = levels.map((level) =>
+        level.locationCode === body.locationCode
+          ? {
+              ...level,
+              quantity:
+                body.type === "ISSUE"
+                  ? level.quantity - body.quantity
+                  : level.quantity + body.quantity,
+            }
+          : level,
+      );
+      return Promise.resolve(jsonResponse(postedMovement, 201));
+    }
+    if (url.startsWith("/api/stock/movements")) {
+      const requestUrl = new URL(url, "http://localhost");
+      const cursor = requestUrl.searchParams.get("cursor");
+      return Promise.resolve(
+        jsonResponse({
+          items: postedMovement ? [postedMovement, ...movements] : movements,
+          nextCursor: cursor ? null : initial.nextCursor ?? null,
+        }),
+      );
+    }
+    if (url.startsWith("/api/stock/levels")) {
+      return Promise.resolve(jsonResponse(levels));
+    }
     return Promise.resolve(jsonResponse({}, 404));
   });
 }
@@ -125,6 +289,150 @@ describe("order intake — routed surfaces", () => {
       expect(screen.getByTestId("access-denied")).toBeInTheDocument(),
     );
     expect(screen.queryByText("New production order")).not.toBeInTheDocument();
+  });
+});
+
+describe("stock-and-materials — Wave 2", () => {
+  it("Post a movement from the stock screen", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/stock/movements");
+    mockStockApi(planner, inventoryManagerGrants);
+
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Stock movements" });
+    await user.selectOptions(
+      await screen.findByLabelText("Material"),
+      stockMaterial.code,
+    );
+    await user.selectOptions(screen.getByLabelText("Movement type"), "ISSUE");
+    await user.selectOptions(screen.getByLabelText("Location"), "MAIN");
+    await user.type(screen.getByLabelText(/Quantity/), "10");
+    await user.click(screen.getByRole("button", { name: "Post movement" }));
+
+    expect(await screen.findByText("60 kg")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: `Issue: ${stockMaterial.code}` }),
+    ).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).startsWith("/api/stock/movements") &&
+        (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(post).toBeDefined();
+    expect(
+      ((post?.[1] as RequestInit).headers as Record<string, string>)["Idempotency-Key"],
+    ).toBeTruthy();
+  });
+
+  it("View stock levels read-only as supervisor", async () => {
+    window.history.replaceState(null, "", "/stock/levels");
+    mockStockApi(planner, plannerGrants, {
+      levels: stockLevels.map((level, index) =>
+        index === 0 ? { ...level, quantity: 60 } : level,
+      ),
+      movements: [{ ...stockMovement, type: "ISSUE", quantity: 10 }],
+    });
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Stock levels" })).toBeInTheDocument();
+    expect(await screen.findByText("60 kg")).toBeInTheDocument();
+    expect(screen.getByTestId("stock-movement-movement-1")).toHaveTextContent("Issue");
+    expect(screen.queryByRole("button", { name: "Post movement" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New material" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit|delete/i })).not.toBeInTheDocument();
+  });
+
+  it("uses the movement cursor and keeps the material filter on the next page", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/stock/movements");
+    mockStockApi(planner, plannerGrants, { nextCursor: "next-page-token" });
+
+    render(<App />);
+
+    await screen.findByTestId("stock-movement-movement-1");
+    await user.selectOptions(
+      screen.getByLabelText("Filter by material"),
+      stockMaterial.code,
+    );
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([input]) =>
+            new URL(String(input), "http://localhost").searchParams.get("materialCode") ===
+            stockMaterial.code,
+        ),
+      ).toBe(true),
+    );
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+
+    expect(await screen.findByText("Page 2")).toBeInTheDocument();
+    const movementRequest = fetchMock.mock.calls
+      .map(([input]) => new URL(String(input), "http://localhost"))
+      .filter((url) => url.pathname === "/api/stock/movements")
+      .at(-1);
+    expect(movementRequest?.searchParams.get("materialCode")).toBe(stockMaterial.code);
+    expect(movementRequest?.searchParams.get("cursor")).toBe("next-page-token");
+  });
+
+  it("keeps the movement form values and shows field-level API errors", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/stock/movements");
+    mockStockApi(planner, inventoryManagerGrants, {
+      movementFailure: {
+        message: "The movement could not be posted.",
+        fieldErrors: { quantity: "Use no more than three decimal places." },
+      },
+    });
+
+    render(<App />);
+
+    await user.selectOptions(
+      await screen.findByLabelText("Material"),
+      stockMaterial.code,
+    );
+    await user.type(screen.getByLabelText(/Quantity/), "1.2345");
+    await user.click(screen.getByRole("button", { name: "Post movement" }));
+
+    const quantity = screen.getByLabelText(/Quantity/);
+    expect(quantity).toHaveValue(1.2345);
+    expect(quantity).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Use no more than three decimal places.")).toBeInTheDocument();
+  });
+
+  it("Show an empty stock workspace with a create path", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/stock/materials");
+    mockStockApi(planner, inventoryManagerGrants, { materials: [] });
+
+    render(<App />);
+
+    expect(await screen.findByTestId("stock-materials-empty")).toHaveTextContent(
+      "No materials yet.",
+    );
+    await user.click(screen.getByRole("button", { name: "New material" }));
+    await user.type(screen.getByLabelText("Code"), "MAT-NEW");
+    await user.type(screen.getByLabelText("Label"), "New material");
+    await user.selectOptions(screen.getByLabelText("Kind"), "THREAD");
+    await user.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await user.click(screen.getByRole("button", { name: "Create material" }));
+
+    expect(await screen.findByText("MAT-NEW")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Material saved.");
+  });
+
+  it("shows the same empty materials state without a create action for a supervisor", async () => {
+    window.history.replaceState(null, "", "/stock/materials");
+    mockStockApi(planner, plannerGrants, { materials: [] });
+
+    render(<App />);
+
+    expect(await screen.findByTestId("stock-materials-empty")).toHaveTextContent(
+      "No materials yet.",
+    );
+    expect(screen.queryByRole("button", { name: "New material" })).not.toBeInTheDocument();
   });
 });
 

@@ -4,33 +4,33 @@
 
 | AC | Criterion | Scenarios | Wave(s) | Test evidence |
 |----|-----------|-----------|---------|---------------|
-| 1 | Authorized managers can create and list/filter material… | Create a material with a stable code, List and filter materials | 1 | (weak) CataloguePage.test.tsx, OrdersPage.test.tsx |
-| 2 | Authorized managers can post receipts and issues that move… | Post a stock issue, Post a stock receipt, Retry after timeout does not duplicate a movement | 1 | — |
-| 3 | Invalid movements are rejected with typed errors and… | Reject a movement with non-positive quantity, Reject a movement with unknown material or location, Reject a movement with unsupported quantity precision, Require an idempotency key for movement writes | 1 | (weak) CreateOrderUseCaseTest.kt, NewOrderPage.test.tsx |
+| 1 | Authorized managers can create and list/filter material… | Create a material with a stable code, List and filter materials | 1 | (weak) App.test.tsx, CataloguePage.test.tsx |
+| 2 | Authorized managers can post receipts and issues that move… | Post a stock issue, Post a stock receipt, Retry after timeout does not duplicate a movement | 1 | (weak) App.test.tsx |
+| 3 | Invalid movements are rejected with typed errors and… | Reject a movement with non-positive quantity, Reject a movement with unknown material or location, Reject a movement with unsupported quantity precision, Require an idempotency key for movement writes | 1 | (weak) App.test.tsx, CreateOrderUseCaseTest.kt |
 | 4 | Stock levels are derived for every active material/location… | Every active material/location pair has a derived level, Keep stock levels scoped by location | 3, 5 | — |
-| 5 | Managers can work materials, movements, and levels from the… | Post a movement from the stock screen, Show an empty stock workspace with a create path | 2 | — |
-| 6 | Administrators can assign the inventory-manager role; it… | Administrator can assign the inventory-manager role, Deny stock manage actions without the manage grant, Inventory-manager role grants stock-only management, View stock levels read-only as supervisor | 1, 2, 3 | (weak) App.test.tsx |
-| 7 | Inventory guardrails hold: adjustment reason, no negative… | Adjust stock with a required reason, Block new movements for inactive materials, Concurrent issues cannot drive a location below zero, Prevent deleting a material that has movements, Reject an adjustment that would make the balance negative, Reject an adjustment without a reason, Reject an issue that would make the balance negative, Reject reusing an idempotency key with a different movement payload, Retry after timeout does not duplicate a movement | 1, 3 | (weak) OrderDetailPage.test.tsx, TransitionOrderUseCaseTest.kt |
+| 5 | Managers can work materials, movements, and levels from the… | Post a movement from the stock screen, Show an empty stock workspace with a create path | 2 | App.test.tsx |
+| 6 | Administrators can assign the inventory-manager role; it… | Administrator can assign the inventory-manager role, Deny stock manage actions without the manage grant, Inventory-manager role grants stock-only management, View stock levels read-only as supervisor | 1, 2, 3 | App.test.tsx |
+| 7 | Inventory guardrails hold: adjustment reason, no negative… | Adjust stock with a required reason, Block new movements for inactive materials, Concurrent issues cannot drive a location below zero, Prevent deleting a material that has movements, Reject an adjustment that would make the balance negative, Reject an adjustment without a reason, Reject an issue that would make the balance negative, Reject reusing an idempotency key with a different movement payload, Retry after timeout does not duplicate a movement | 1, 3 | (weak) App.test.tsx, OrderDetailPage.test.tsx |
 | 8 | Stock movement history and derived levels survive an… | Reloads preserve movements and derived levels | 4 | — |
-| 9 | Movement history is returned in bounded, stable cursor pages | Page through stock movements by cursor | 1 | — |
+| 9 | Movement history is returned in bounded, stable cursor pages | Page through stock movements by cursor | 1 | (weak) App.test.tsx |
 
 ## Scenario coverage
 
-- Scenarios: 27 total, 0 with detected test evidence, 6 with weak (token-match) evidence only, 21 without
+- Scenarios: 27 total, 3 with detected test evidence, 10 with weak (token-match) evidence only, 14 without
 - ~ `Create a material with a stable code` (@w1)
 - ✗ `Administrator can assign the inventory-manager role` (@w1)
-- ✗ `Inventory-manager role grants stock-only management` (@w1)
+- ~ `Inventory-manager role grants stock-only management` (@w1)
 - ~ `List and filter materials` (@w1)
-- ✗ `Post a stock receipt` (@w1)
-- ✗ `Post a stock issue` (@w1)
-- ✗ `Page through stock movements by cursor` (@w1)
+- ~ `Post a stock receipt` (@w1)
+- ~ `Post a stock issue` (@w1)
+- ~ `Page through stock movements by cursor` (@w1)
 - ✗ `Reject a movement with unknown material or location` (@w1)
 - ~ `Reject a movement with non-positive quantity` (@w1)
 - ✗ `Reject a movement with unsupported quantity precision` (@w1)
 - ✗ `Require an idempotency key for movement writes` (@w1)
-- ✗ `Post a movement from the stock screen` (@w2)
-- ✗ `View stock levels read-only as supervisor` (@w2)
-- ✗ `Show an empty stock workspace with a create path` (@w2)
+- ✓ `Post a movement from the stock screen` (@w2)
+- ✓ `View stock levels read-only as supervisor` (@w2)
+- ✓ `Show an empty stock workspace with a create path` (@w2)
 - ~ `Adjust stock with a required reason` (@w3)
 - ~ `Reject an adjustment without a reason` (@w3)
 - ✗ `Reject an issue that would make the balance negative` (@w3)
@@ -59,7 +59,7 @@
 Ordered red → green → refactor steps recorded in the wave's
 evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
-- Wave 1: no bundle recorded
+- Wave 1: red→green→refactor ✓
 - Wave 2: no bundle recorded
 - Wave 3: no bundle recorded
 - Wave 4: no bundle recorded
@@ -73,10 +73,10 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
 ## Gaps
 
-- 21 scenario(s) lack detected test evidence — verify manually or add checks
-- 6 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
-- AC(s) AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9 lack strong test evidence — add tests or record ## Manual verification
-- Wave(s) 1, 2, 3, 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
+- 14 scenario(s) lack detected test evidence — verify manually or add checks
+- 10 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
+- AC(s) AC4, AC7, AC8 lack strong test evidence — add tests or record ## Manual verification
+- Wave(s) 2, 3, 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
 
 Note: 'no evidence' means neither the scenario name nor a
 token match was found in test files — verify by hand before

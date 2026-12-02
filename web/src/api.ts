@@ -123,6 +123,72 @@ export type OrderFilter = {
   reference?: string;
 };
 
+export type StockMaterialKind = "THREAD" | "SUPPLY" | "FABRIC";
+export type StockMovementType = "RECEIPT" | "ISSUE" | "ADJUSTMENT";
+
+export type StockMaterial = {
+  id: string;
+  code: string;
+  label: string;
+  kind: StockMaterialKind;
+  unit: string;
+  supplierRef: string | null;
+  active: boolean;
+};
+
+export type StockMaterialInput = {
+  code: string;
+  label: string;
+  kind: StockMaterialKind;
+  unit: string;
+  supplierRef?: string | null;
+};
+
+export type StockMovement = {
+  id: string;
+  materialId: string;
+  materialCode: string;
+  locationCode: string;
+  type: StockMovementType;
+  quantity: number;
+  reason: string | null;
+  actorId: string;
+  createdAt: string;
+};
+
+export type StockMovementInput = {
+  materialCode: string;
+  locationCode: string;
+  type: "RECEIPT" | "ISSUE";
+  quantity: number;
+};
+
+export type StockMovementPage = {
+  items: StockMovement[];
+  nextCursor: string | null;
+};
+
+export type StockLevel = {
+  materialId: string;
+  materialCode: string;
+  materialLabel: string;
+  locationCode: string;
+  unit: string;
+  quantity: number;
+};
+
+export interface StockApi {
+  listMaterials(filter?: { q?: string; kind?: StockMaterialKind }): Promise<StockMaterial[]>;
+  createMaterial(input: StockMaterialInput): Promise<StockMaterial>;
+  listMovements(filter?: {
+    materialCode?: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<StockMovementPage>;
+  postMovement(input: StockMovementInput, idempotencyKey: string): Promise<StockMovement>;
+  listLevels(materialCode?: string): Promise<StockLevel[]>;
+}
+
 export type ArticleInput = {
   reference: string;
   label: string;
@@ -365,6 +431,51 @@ export const httpOrdersApi: OrdersApi = {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ steps }),
       }),
+    );
+  },
+};
+
+export const httpStockApi: StockApi = {
+  async listMaterials(filter = {}) {
+    return readJson<StockMaterial[]>(
+      await fetch(
+        `/api/stock/materials${qs({ q: filter.q, kind: filter.kind })}`,
+      ),
+    );
+  },
+
+  async createMaterial(input) {
+    return writeJson<StockMaterial>("/api/stock/materials", "POST", input);
+  },
+
+  async listMovements(filter = {}) {
+    return readJson<StockMovementPage>(
+      await fetch(
+        `/api/stock/movements${qs({
+          materialCode: filter.materialCode,
+          cursor: filter.cursor,
+          limit: filter.limit === undefined ? undefined : String(filter.limit),
+        })}`,
+      ),
+    );
+  },
+
+  async postMovement(input, idempotencyKey) {
+    return readJson<StockMovement>(
+      await fetch("/api/stock/movements", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(input),
+      }),
+    );
+  },
+
+  async listLevels(materialCode) {
+    return readJson<StockLevel[]>(
+      await fetch(`/api/stock/levels${qs({ materialCode })}`),
     );
   },
 };

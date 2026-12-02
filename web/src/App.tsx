@@ -10,6 +10,7 @@ import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { RolesPage } from "./pages/RolesPage";
 import { SignInPage } from "./pages/SignInPage";
+import { StockPage, type StockScreen } from "./pages/StockPage";
 import { UsersPage } from "./pages/UsersPage";
 import { useRoute } from "./router";
 import { fetchSession, type ShellUser } from "./session";
@@ -40,6 +41,25 @@ function CurrentScreen({ grants }: { grants: SectionGrant[] }) {
   if (route.item?.id === "articles") {
     const canManage = grants.some((g) => g.id === "production" && g.manage);
     return <CataloguePage canManage={canManage} />;
+  }
+  if (
+    route.item?.id === "materials" ||
+    route.item?.id === "movements" ||
+    route.item?.id === "stockLevels"
+  ) {
+    const screen: StockScreen =
+      route.item.id === "materials"
+        ? "materials"
+        : route.item.id === "movements"
+          ? "movements"
+          : "levels";
+    const canManage = grants.some((g) => g.id === "stock" && g.manage);
+    return (
+      <StockPage
+        screen={screen}
+        canManage={canManage}
+      />
+    );
   }
   if (route.item?.id === "users") return <UsersPage />;
   if (route.item?.id === "roles") return <RolesPage />;

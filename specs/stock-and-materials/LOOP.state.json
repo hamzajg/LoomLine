@@ -3,15 +3,23 @@
   "status": "running",
   "iterations": 1,
   "review": "required",
-  "updated": "2026-12-02T08:52:30Z",
+  "updated": "2026-12-02T09:56:01Z",
   "waves": {
     "1": {
-      "status": "in-progress",
+      "status": "done",
       "branch": "feat/stock-and-materials-w1",
+      "pr": "#49",
+      "evidence": "PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified.",
+      "bundle": "20261202T095459Z-8bfcc49",
+      "updated": "2026-12-02T09:55:58Z"
+    },
+    "2": {
+      "status": "in-progress",
+      "branch": "feat/stock-and-materials-w2",
       "pr": "\u2014",
       "evidence": "\u2014",
       "bundle": "",
-      "updated": "2026-12-02T06:53:15Z"
+      "updated": "2026-12-02T09:56:01Z"
     }
   },
   "gates": {
@@ -100,6 +108,8 @@
     "2026-12-02T08:52:30Z gate G8 met: file:specs/stock-and-materials/SPEC.md#D9; owner-approved quantity precision",
     "2026-12-02T08:52:30Z gate G9 met: file:specs/stock-and-materials/SPEC.md#D10; owner-approved durable actor-key idempotency",
     "2026-12-02T08:52:30Z gate G10 met: file:specs/stock-and-materials/SPEC.md#D11; StockInventoryIT concurrency tests pass",
-    "2026-12-02T08:52:30Z gate G11 met: file:specs/stock-and-materials/SPEC.md#D12; owner selected cursor pagination 2026-12-02"
+    "2026-12-02T08:52:30Z gate G11 met: file:specs/stock-and-materials/SPEC.md#D12; owner selected cursor pagination 2026-12-02",
+    "2026-12-02T09:55:58Z complete wave 1 (#49) [bundle 20261202T095459Z-8bfcc49]: PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified.",
+    "2026-12-02T09:56:01Z start wave 2 on feat/stock-and-materials-w2"
   ]
 }
