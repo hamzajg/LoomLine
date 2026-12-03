@@ -1,9 +1,9 @@
 {
   "feature": "stock-and-materials",
   "status": "running",
-  "iterations": 1,
+  "iterations": 2,
   "review": "required",
-  "updated": "2026-12-02T09:56:01Z",
+  "updated": "2026-12-03T05:06:39Z",
   "waves": {
     "1": {
       "status": "done",
@@ -14,12 +14,28 @@
       "updated": "2026-12-02T09:55:58Z"
     },
     "2": {
-      "status": "in-progress",
+      "status": "done",
       "branch": "feat/stock-and-materials-w2",
+      "pr": "50",
+      "evidence": "PR #50 merged as 361ba1762fca2656ffba8fc5f4e7e913257824b8; API/Web CI passed; post-merge red-green-refactor proof verifi",
+      "bundle": "20261202T104057Z-361ba17",
+      "updated": "2026-12-02T10:41:45Z"
+    },
+    "3": {
+      "status": "done",
+      "branch": "feat/stock-and-materials-w3",
+      "pr": "#51",
+      "evidence": "Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen",
+      "bundle": "20261202T201228Z-c23640f",
+      "updated": "2026-12-03T05:06:34Z"
+    },
+    "4": {
+      "status": "in-progress",
+      "branch": "feat/stock-and-materials-w4",
       "pr": "\u2014",
       "evidence": "\u2014",
       "bundle": "",
-      "updated": "2026-12-02T09:56:01Z"
+      "updated": "2026-12-03T05:06:39Z"
     }
   },
   "gates": {
@@ -110,6 +126,11 @@
     "2026-12-02T08:52:30Z gate G10 met: file:specs/stock-and-materials/SPEC.md#D11; StockInventoryIT concurrency tests pass",
     "2026-12-02T08:52:30Z gate G11 met: file:specs/stock-and-materials/SPEC.md#D12; owner selected cursor pagination 2026-12-02",
     "2026-12-02T09:55:58Z complete wave 1 (#49) [bundle 20261202T095459Z-8bfcc49]: PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified.",
-    "2026-12-02T09:56:01Z start wave 2 on feat/stock-and-materials-w2"
+    "2026-12-02T09:56:01Z start wave 2 on feat/stock-and-materials-w2",
+    "2026-12-02T10:41:45Z complete wave 2 (50) [bundle 20261202T104057Z-361ba17]: PR #50 merged as 361ba1762fca2656ffba8fc5f4e7e913257824b8; API/Web CI passed; post-merge red-green-refactor proof verifi",
+    "2026-12-02T10:41:50Z start wave 3 on feat/stock-and-materials-w3",
+    "2026-12-02T20:13:15Z complete wave 3 [bundle 20261202T201228Z-c23640f]: Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen",
+    "2026-12-03T05:06:34Z complete wave 3 (#51) [bundle 20261202T201228Z-c23640f]: Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen",
+    "2026-12-03T05:06:39Z start wave 4 on feat/stock-and-materials-w4"
   ]
 }

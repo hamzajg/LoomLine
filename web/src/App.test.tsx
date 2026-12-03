@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SectionGrant } from "./access";
 import { App } from "./App";
@@ -53,6 +53,7 @@ type TestStockMaterial = {
   unit: string;
   supplierRef: string | null;
   active: boolean;
+  hasMovements: boolean;
 };
 
 type TestStockLevel = {
@@ -84,6 +85,7 @@ const stockMaterial: TestStockMaterial = {
   unit: "kg",
   supplierRef: "SUP-1",
   active: true,
+  hasMovements: true,
 };
 
 const stockLevels: TestStockLevel[] = [
@@ -139,9 +141,22 @@ function mockStockApi(
     if (url === "/api/navigation") return Promise.resolve(jsonResponse({ sections: grants }));
     if (url === "/api/stock/materials" && init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as Partial<typeof stockMaterial>;
-      const created = { ...stockMaterial, ...body, id: "material-new" };
+      const created = { ...stockMaterial, ...body, id: "material-new", hasMovements: false };
       materials = [...materials, created];
       return Promise.resolve(jsonResponse(created, 201));
+    }
+    if (url.endsWith("/deactivate") && init?.method === "POST") {
+      const id = url.split("/").at(-2);
+      const updated = materials.find((material) => material.id === id);
+      if (!updated) return Promise.resolve(jsonResponse({}, 404));
+      const deactivated = { ...updated, active: false };
+      materials = materials.map((material) => material.id === id ? deactivated : material);
+      return Promise.resolve(jsonResponse(deactivated));
+    }
+    if (url.startsWith("/api/stock/materials/") && init?.method === "DELETE") {
+      const id = url.split("/").at(-1);
+      materials = materials.filter((material) => material.id !== id);
+      return Promise.resolve(jsonResponse(null, 204));
     }
     if (url.startsWith("/api/stock/materials")) {
       return Promise.resolve(jsonResponse(materials));
@@ -163,6 +178,7 @@ function mockStockApi(
         locationCode: string;
         type: string;
         quantity: number;
+        reason: string | null;
       };
       postedMovement = {
         ...stockMovement,
@@ -171,7 +187,7 @@ function mockStockApi(
         locationCode: body.locationCode,
         type: body.type,
         quantity: body.quantity,
-        reason: null,
+        reason: body.reason,
         createdAt: "2026-12-02T09:30:00Z",
       };
       levels = levels.map((level) =>
@@ -324,6 +340,80 @@ describe("stock-and-materials — Wave 2", () => {
     expect(
       ((post?.[1] as RequestInit).headers as Record<string, string>)["Idempotency-Key"],
     ).toBeTruthy();
+  });
+
+  it("Adjust stock with a required reason", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/stock/movements");
+    mockStockApi(planner, inventoryManagerGrants);
+
+    render(<App />);
+
+    await user.selectOptions(
+      await screen.findByLabelText("Material"),
+      stockMaterial.code,
+    );
+    await user.selectOptions(screen.getByLabelText("Movement type"), "ADJUSTMENT");
+    await user.type(screen.getByLabelText(/Quantity/), "-5");
+    await user.click(screen.getByRole("button", { name: "Post movement" }));
+
+    expect(await screen.findByText("Give a reason for this adjustment.")).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          String(input) === "/api/stock/movements" &&
+          (init as RequestInit | undefined)?.method === "POST",
+      ),
+    ).toBe(false);
+
+    await user.type(screen.getByLabelText("Reason"), "Cycle count");
+    await user.click(screen.getByRole("button", { name: "Post movement" }));
+
+    expect(await screen.findByText("65 kg")).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input) === "/api/stock/movements" &&
+        (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(JSON.parse(String((post?.[1] as RequestInit).body))).toMatchObject({
+      type: "ADJUSTMENT",
+      quantity: -5,
+      reason: "Cycle count",
+    });
+  });
+
+  it("Prevent deleting a material that has movements", async () => {
+    const user = userEvent.setup();
+    const unusedMaterial = {
+      ...stockMaterial,
+      id: "material-unused",
+      code: "MAT-UNUSED",
+      hasMovements: false,
+    };
+    window.history.replaceState(null, "", "/stock/materials");
+    mockStockApi(planner, inventoryManagerGrants, {
+      materials: [stockMaterial, unusedMaterial],
+    });
+
+    render(<App />);
+
+    const historicRow = await screen.findByRole("row", {
+      name: new RegExp(stockMaterial.code),
+    });
+    const unusedRow = screen.getByRole("row", { name: /MAT-UNUSED/ });
+    expect(within(historicRow).getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
+    expect(within(historicRow).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expect(within(unusedRow).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+
+    await user.click(within(historicRow).getByRole("button", { name: "Deactivate" }));
+    const deactivateDialog = screen.getByRole("dialog");
+    await user.click(within(deactivateDialog).getByRole("button", { name: "Deactivate" }));
+    expect(await screen.findByText("Inactive")).toBeInTheDocument();
+
+    await user.click(within(unusedRow).getByRole("button", { name: "Delete" }));
+    const deleteDialog = screen.getByRole("dialog");
+    await user.click(within(deleteDialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByText("MAT-UNUSED")).not.toBeInTheDocument());
   });
 
   it("View stock levels read-only as supervisor", async () => {

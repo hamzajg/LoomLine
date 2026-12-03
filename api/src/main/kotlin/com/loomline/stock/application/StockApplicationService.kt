@@ -1,6 +1,8 @@
 package com.loomline.stock.application
 
 import com.loomline.stock.domain.MaterialInput
+import com.loomline.stock.domain.MaterialDeactivateResult
+import com.loomline.stock.domain.MaterialDeleteResult
 import com.loomline.stock.domain.MaterialListResult
 import com.loomline.stock.domain.MaterialWriteResult
 import com.loomline.stock.domain.MovementInput
@@ -9,6 +11,7 @@ import com.loomline.stock.domain.MovementWriteResult
 import com.loomline.stock.domain.StockInventory
 import com.loomline.stock.domain.StockLevel
 import com.loomline.stock.domain.StockMovement
+import java.util.UUID
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 
@@ -23,6 +26,14 @@ class StockApplicationService(
     @Transactional
     fun listMaterials(kind: String?, query: String?): MaterialListResult =
         inventory.listMaterials(kind, query)
+
+    @Transactional
+    fun deactivateMaterial(id: UUID): MaterialDeactivateResult =
+        inventory.deactivateMaterial(id)
+
+    @Transactional
+    fun deleteMaterial(id: UUID): MaterialDeleteResult =
+        inventory.deleteMaterial(id)
 
     @Transactional
     fun postMovement(actorId: String, key: String?, input: MovementInput): MovementWriteResult =

@@ -28,6 +28,11 @@ data class Material(
     val createdAt: Instant,
 )
 
+data class MaterialSummary(
+    val material: Material,
+    val hasMovements: Boolean,
+)
+
 data class StockMovement(
     val id: UUID,
     val materialId: UUID,
@@ -80,9 +85,23 @@ sealed interface MaterialWriteResult {
 }
 
 sealed interface MaterialListResult {
-    data class Found(val materials: List<Material>) : MaterialListResult
+    data class Found(val materials: List<MaterialSummary>) : MaterialListResult
 
     data class Invalid(val fieldErrors: Map<String, String>) : MaterialListResult
+}
+
+sealed interface MaterialDeactivateResult {
+    data class Deactivated(val summary: MaterialSummary) : MaterialDeactivateResult
+
+    data object NotFound : MaterialDeactivateResult
+}
+
+sealed interface MaterialDeleteResult {
+    data object Deleted : MaterialDeleteResult
+
+    data object NotFound : MaterialDeleteResult
+
+    data object HasMovements : MaterialDeleteResult
 }
 
 sealed interface MovementWriteResult {
@@ -101,9 +120,15 @@ interface StockStore {
     /** Atomically inserts a material, returning false if its case-insensitive code already exists. */
     fun createMaterial(material: Material): Boolean
 
-    fun listMaterials(kind: MaterialKind?, query: String?): List<Material>
+    fun listMaterials(kind: MaterialKind?, query: String?): List<MaterialSummary>
 
     fun findMaterialByCode(code: String): Material?
+
+    fun hasMovements(materialId: UUID): Boolean
+
+    fun deactivateMaterial(id: UUID): Material?
+
+    fun deleteMaterial(id: UUID): Boolean
 
     fun locationIsActive(code: String): Boolean
 
@@ -114,6 +139,9 @@ interface StockStore {
 
     /** Locks the material row and returns its current state. */
     fun lockMaterial(id: UUID): Material?
+
+    /** Locks and reads the material row by code, returning null if it no longer exists. */
+    fun lockMaterialByCode(code: String): Material?
 
     fun balance(materialId: UUID, locationCode: String): BigDecimal
 
@@ -183,6 +211,28 @@ class StockInventory(
         return MaterialListResult.Found(
             store.listMaterials(parsedKind, query?.trim()?.takeIf { it.isNotEmpty() }),
         )
+    }
+
+    fun deactivateMaterial(id: UUID): MaterialDeactivateResult {
+        val current = store.lockMaterial(id) ?: return MaterialDeactivateResult.NotFound
+        val material = if (current.active) {
+            store.deactivateMaterial(id) ?: return MaterialDeactivateResult.NotFound
+        } else {
+            current
+        }
+        return MaterialDeactivateResult.Deactivated(
+            MaterialSummary(material, store.hasMovements(id)),
+        )
+    }
+
+    fun deleteMaterial(id: UUID): MaterialDeleteResult {
+        if (store.lockMaterial(id) == null) return MaterialDeleteResult.NotFound
+        if (store.hasMovements(id)) return MaterialDeleteResult.HasMovements
+        return if (store.deleteMaterial(id)) {
+            MaterialDeleteResult.Deleted
+        } else {
+            MaterialDeleteResult.NotFound
+        }
     }
 
     fun postMovement(
@@ -259,11 +309,15 @@ class StockInventory(
 
         if (errors.isNotEmpty()) return MovementWriteResult.Invalid(errors)
 
-        val currentMaterial = store.lockMaterial(requireNotNull(material).id)
+        val requestedQuantity = requireNotNull(quantity)
+        val currentMaterial = store.lockMaterialByCode(materialCode)
             ?: return MovementWriteResult.Invalid(mapOf("materialCode" to "Unknown material."))
+        if (currentMaterial.unit.equals("pcs", ignoreCase = true) && requestedQuantity.scale() > 0) {
+            return MovementWriteResult.Invalid(mapOf("quantity" to "Whole-number quantities are required for pcs."))
+        }
         if (!currentMaterial.active) return MovementWriteResult.InactiveMaterial
 
-        val normalizedQuantity = requireNotNull(quantity).setScale(MAX_QUANTITY_SCALE)
+        val normalizedQuantity = requestedQuantity.setScale(MAX_QUANTITY_SCALE)
         val movementType = requireNotNull(type)
         val delta = when (movementType) {
             MovementType.RECEIPT -> normalizedQuantity

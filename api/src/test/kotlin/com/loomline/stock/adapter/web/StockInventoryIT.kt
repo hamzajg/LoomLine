@@ -23,7 +23,7 @@ class StockInventoryIT {
 
     private fun unique() = UUID.randomUUID().toString().take(8).uppercase()
 
-    private fun createMaterial(code: String, unit: String = "kg") {
+    private fun createMaterial(code: String, unit: String = "kg"): String =
         given().contentType(ContentType.JSON)
             .body(
                 mapOf(
@@ -37,7 +37,7 @@ class StockInventoryIT {
             .`when`().post("/api/stock/materials")
             .then().statusCode(201)
             .body("code", equalTo(code))
-    }
+            .extract().path("id")
 
     private fun movement(
         materialCode: String,
@@ -45,6 +45,7 @@ class StockInventoryIT {
         quantity: BigDecimal,
         key: String = UUID.randomUUID().toString(),
         location: String = "MAIN",
+        reason: String? = null,
     ) = given().contentType(ContentType.JSON)
         .header("Idempotency-Key", key)
         .body(
@@ -53,6 +54,7 @@ class StockInventoryIT {
                 "locationCode" to location,
                 "type" to type,
                 "quantity" to quantity,
+                "reason" to reason,
             ),
         )
         .`when`().post("/api/stock/movements")
@@ -74,6 +76,7 @@ class StockInventoryIT {
             .then().statusCode(201)
             .body("code", equalTo(code))
             .body("active", equalTo(true))
+            .body("hasMovements", equalTo(false))
 
         given().queryParam("kind", "SUPPLY").queryParam("q", code)
             .`when`().get("/api/stock/materials")
@@ -103,7 +106,7 @@ class StockInventoryIT {
     }
 
     @Test
-    fun `receipts and issues update the derived level`() {
+    fun `Keep stock levels scoped by location`() {
         val code = "MAT-THREAD-${unique()}"
         createMaterial(code)
 
@@ -111,13 +114,15 @@ class StockInventoryIT {
             .then().statusCode(201)
             .body("type", equalTo("RECEIPT"))
             .extract().path<String>("id")
+        movement(code, "RECEIPT", BigDecimal("40"), location = "SECONDARY")
+            .then().statusCode(201)
 
         given().queryParam("materialCode", code)
             .`when`().get("/api/stock/levels")
             .then().statusCode(200)
             .body("$", hasSize<Any>(2))
             .body("find { it.locationCode == 'MAIN' }.quantity", equalTo(100.125f))
-            .body("find { it.locationCode == 'SECONDARY' }.quantity", equalTo(0))
+            .body("find { it.locationCode == 'SECONDARY' }.quantity", equalTo(40.0f))
 
         movement(code, "ISSUE", BigDecimal("30.125"))
             .then().statusCode(201)
@@ -131,7 +136,7 @@ class StockInventoryIT {
         given().queryParam("materialCode", code)
             .`when`().get("/api/stock/movements")
             .then().statusCode(200)
-            .body("items", hasSize<Any>(2))
+            .body("items", hasSize<Any>(3))
             .body("items.find { it.id == '$receipt' }.type", equalTo("RECEIPT"))
     }
 
@@ -213,7 +218,7 @@ class StockInventoryIT {
     }
 
     @Test
-    fun `issue cannot make a location balance negative`() {
+    fun `Reject an issue that would make the balance negative`() {
         val code = "MAT-NO-NEGATIVE-${unique()}"
         createMaterial(code, "pcs")
 
@@ -228,7 +233,194 @@ class StockInventoryIT {
     }
 
     @Test
-    fun `concurrent issues serialize the balance check`() {
+    fun `Reject an adjustment without a reason`() {
+        val code = "MAT-ADJUSTMENT-${unique()}"
+        createMaterial(code)
+
+        movement(code, "ADJUSTMENT", BigDecimal("-1"))
+            .then().statusCode(400)
+            .body("code", equalTo("VALIDATION_FAILED"))
+            .body("fieldErrors.reason", notNullValue())
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/movements")
+            .then().statusCode(200)
+            .body("items", hasSize<Any>(0))
+    }
+
+    @Test
+    fun `Adjust stock with a required reason`() {
+        val code = "MAT-ADJUSTMENT-${unique()}"
+        createMaterial(code)
+        movement(code, "RECEIPT", BigDecimal("10"))
+            .then().statusCode(201)
+
+        movement(code, "ADJUSTMENT", BigDecimal("-3"), reason = "cycle count")
+            .then().statusCode(201)
+            .body("type", equalTo("ADJUSTMENT"))
+            .body("quantity", equalTo(-3.0f))
+            .body("reason", equalTo("cycle count"))
+
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/levels")
+            .then().statusCode(200)
+            .body("find { it.locationCode == 'MAIN' }.quantity", equalTo(7.0f))
+    }
+
+    @Test
+    fun `Reject an adjustment that would make the balance negative`() {
+        val code = "MAT-ADJUSTMENT-NO-NEGATIVE-${unique()}"
+        createMaterial(code)
+        movement(code, "RECEIPT", BigDecimal("3")).then().statusCode(201)
+
+        movement(code, "ADJUSTMENT", BigDecimal("-5"), reason = "cycle count")
+            .then().statusCode(409)
+            .body("code", equalTo("INSUFFICIENT_STOCK"))
+
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/levels")
+            .then().statusCode(200)
+            .body("find { it.locationCode == 'MAIN' }.quantity", equalTo(3.0f))
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/movements")
+            .then().statusCode(200)
+            .body("items", hasSize<Any>(1))
+    }
+
+    @Test
+    fun `Block new movements for inactive materials`() {
+        val code = "MAT-INACTIVE-${unique()}"
+        val id = createMaterial(code)
+        movement(code, "RECEIPT", BigDecimal("5")).then().statusCode(201)
+
+        given().contentType(ContentType.JSON)
+            .`when`().post("/api/stock/materials/$id/deactivate")
+            .then().statusCode(200)
+            .body("active", equalTo(false))
+            .body("hasMovements", equalTo(true))
+        given().contentType(ContentType.JSON)
+            .`when`().post("/api/stock/materials/$id/deactivate")
+            .then().statusCode(200)
+            .body("active", equalTo(false))
+            .body("hasMovements", equalTo(true))
+
+        movement(code, "RECEIPT", BigDecimal.ONE)
+            .then().statusCode(409)
+            .body("code", equalTo("MATERIAL_INACTIVE"))
+        movement(code, "ISSUE", BigDecimal.ONE)
+            .then().statusCode(409)
+            .body("code", equalTo("MATERIAL_INACTIVE"))
+        movement(code, "ADJUSTMENT", BigDecimal("-1"), reason = "cycle count")
+            .then().statusCode(409)
+            .body("code", equalTo("MATERIAL_INACTIVE"))
+
+        given().queryParam("q", code)
+            .`when`().get("/api/stock/materials")
+            .then().statusCode(200)
+            .body("[0].active", equalTo(false))
+            .body("[0].hasMovements", equalTo(true))
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/movements")
+            .then().statusCode(200)
+            .body("items", hasSize<Any>(1))
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/levels")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(0))
+    }
+
+    @Test
+    fun `unused materials can be deleted`() {
+        val code = "MAT-DELETE-UNUSED-${unique()}"
+        val id = createMaterial(code)
+
+        given().queryParam("q", code)
+            .`when`().get("/api/stock/materials")
+            .then().statusCode(200)
+            .body("[0].hasMovements", equalTo(false))
+
+        given().`when`().delete("/api/stock/materials/$id")
+            .then().statusCode(204)
+
+        given().`when`().delete("/api/stock/materials/$id")
+            .then().statusCode(404)
+            .body("code", equalTo("MATERIAL_NOT_FOUND"))
+
+        given().queryParam("q", code)
+            .`when`().get("/api/stock/materials")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(0))
+    }
+
+    @Test
+    fun `Prevent deleting a material that has movements`() {
+        val code = "MAT-DELETE-HISTORY-${unique()}"
+        val id = createMaterial(code)
+        movement(code, "RECEIPT", BigDecimal.ONE).then().statusCode(201)
+
+        given().`when`().delete("/api/stock/materials/$id")
+            .then().statusCode(409)
+            .body("code", equalTo("MATERIAL_HAS_MOVEMENTS"))
+
+        given().queryParam("q", code)
+            .`when`().get("/api/stock/materials")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(1))
+            .body("[0].id", equalTo(id))
+    }
+
+    @Test
+    fun `deleting an unused material races safely with posting a movement`() {
+        val code = "MAT-DELETE-RACE-${unique()}"
+        val id = createMaterial(code)
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        val deleteResult = executor.submit<Int> {
+            ready.countDown()
+            check(start.await(5, TimeUnit.SECONDS))
+            given().`when`().delete("/api/stock/materials/$id")
+                .then().extract().statusCode()
+        }
+        val movementResult = executor.submit<Pair<Int, String>> {
+            ready.countDown()
+            check(start.await(5, TimeUnit.SECONDS))
+            val response = movement(code, "RECEIPT", BigDecimal.ONE)
+                .then().extract().response()
+            response.statusCode() to response.asString()
+        }
+        try {
+            assertTrue(ready.await(5, TimeUnit.SECONDS))
+            start.countDown()
+            val deleteStatus = deleteResult.get(10, TimeUnit.SECONDS)
+            val (movementStatus, movementBody) = movementResult.get(10, TimeUnit.SECONDS)
+
+            assertTrue(
+                deleteStatus == 204 && movementStatus == 400 ||
+                    deleteStatus == 409 && movementStatus == 201,
+                "Unexpected delete/movement results: $deleteStatus/$movementStatus $movementBody",
+            )
+            if (deleteStatus == 204) {
+                given().queryParam("q", code)
+                    .`when`().get("/api/stock/materials")
+                    .then().statusCode(200)
+                    .body("$", hasSize<Any>(0))
+            } else {
+                given().queryParam("q", code)
+                    .`when`().get("/api/stock/materials")
+                    .then().statusCode(200)
+                    .body("$", hasSize<Any>(1))
+                given().queryParam("materialCode", code)
+                    .`when`().get("/api/stock/movements")
+                    .then().statusCode(200)
+                    .body("items", hasSize<Any>(1))
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `concurrent issues cannot drive a location below zero`() {
         val code = "MAT-CONCURRENT-${unique()}"
         createMaterial(code, "pcs")
         movement(code, "RECEIPT", BigDecimal("5"))
@@ -258,6 +450,10 @@ class StockInventoryIT {
             .`when`().get("/api/stock/levels")
             .then().statusCode(200)
             .body("find { it.locationCode == 'MAIN' }.quantity", equalTo(1.0f))
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/movements")
+            .then().statusCode(200)
+            .body("items", hasSize<Any>(2))
     }
 
     @Test
@@ -341,7 +537,7 @@ class StockInventoryIT {
 
     @Test
     @TestSecurity(user = "supervisor", roles = ["production-supervisor"])
-    fun `supervisor can read stock but cannot create materials or movements`() {
+    fun `Deny stock manage actions without the manage grant`() {
         given().`when`().get("/api/stock/materials").then().statusCode(200)
         given().`when`().get("/api/stock/movements").then().statusCode(200)
         given().`when`().get("/api/stock/levels").then().statusCode(200)
@@ -369,6 +565,12 @@ class StockInventoryIT {
                 ),
             )
             .`when`().post("/api/stock/movements")
+            .then().statusCode(403)
+
+        given().contentType(ContentType.JSON)
+            .`when`().post("/api/stock/materials/${UUID.randomUUID()}/deactivate")
+            .then().statusCode(403)
+        given().`when`().delete("/api/stock/materials/${UUID.randomUUID()}")
             .then().statusCode(403)
     }
 
@@ -400,6 +602,8 @@ class StockInventoryIT {
             .extract().asString()
 
         assertTrue(document.contains("\"/api/stock/materials\""))
+        assertTrue(document.contains("\"/api/stock/materials/{id}\""))
+        assertTrue(document.contains("\"/api/stock/materials/{id}/deactivate\""))
         assertTrue(document.contains("\"/api/stock/movements\""))
         assertTrue(document.contains("\"/api/stock/levels\""))
         assertTrue(document.contains("Idempotency-Key"))

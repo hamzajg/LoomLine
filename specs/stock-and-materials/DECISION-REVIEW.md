@@ -224,3 +224,50 @@ REVISIT TRIGGER: At the product owner's 30-day review, check 100% active materia
 Wave 1 API tests pass; the full feature remains in progress. UI workflows,
 wave-three guardrails, restart proof, and outcome coverage are not yet
 validated. The review is advisory and does not claim release readiness.
+
+## Wave 3 material lifecycle REST contract review
+
+**Decision reviewed:** the product owner selected
+`POST /api/stock/materials/{id}/deactivate` and
+`DELETE /api/stock/materials/{id}`, with deletion allowed only before movement
+history exists and a typed 409 conflict otherwise. The implementation detail
+adds `hasMovements` to material list responses so the UI can show the safe
+action without one history query per row.
+
+**Steelman:** explicit deactivation preserves a material's identity and
+append-only ledger, while hard deletion remains available for unused records.
+The history conflict makes the invariant visible to API clients; locking the
+material row aligns lifecycle writes with the existing movement transaction.
+
+**Credible alternatives and tradeoffs:**
+
+| Option | Wins | Loses | Reversibility |
+|--------|------|-------|---------------|
+| Explicit deactivate + delete only without history (chosen) | Clear command semantics; allows cleanup of unused master data; history remains immutable | Adds two routes and a derived list field | Additive API contract; can be versioned if consumers later require a different lifecycle |
+| Generic `PATCH active=false` plus conditional `DELETE` | Fewer operation names and familiar partial updates | Broader update semantics; callers could accidentally reactivate or alter unrelated fields | Reversible, but clients may depend on the generic patch shape |
+| Deactivate-only; never delete | Smallest and safest surface | Leaves mistaken, unused material records permanently in the catalog | Easy to add deletion later, but does not meet the agreed normal-CRUD behavior |
+
+**DDD and boundaries:** Inventory owns the material lifecycle. The material row
+is the serialization boundary shared with movement posting; its transaction
+must cover the history check and delete/deactivation so a concurrent receipt
+cannot bypass the rule. The movement ledger remains append-only.
+
+**Testability and residual risk:** existing integration coverage verifies
+material-row serialization for movement writes and stock authorization, but
+the lifecycle endpoints and their race behavior still require Wave 3 tests.
+The `hasMovements` field is derived, not persisted; list projection should
+avoid a per-material query and the DELETE endpoint must remain authoritative
+when a client acts on stale list data.
+
+**Verdict: ACCEPT.** The selected contract is the smallest change that keeps
+history immutable and still permits cleanup of unused masters. The additive
+flag is justified by the UI's need to choose between actions; the server-side
+conflict and row lock remain the safety boundary.
+
+**Smallest next step:** add integration tests for deletion conflict, safe
+deactivation, inactive movement rejection, and manage authorization before
+implementing the lifecycle operations.
+
+**Revisit trigger:** revisit the contract if product workflows require
+reactivation, archival, or retention-driven purge of materials after movement
+history exists. Lifecycle implementation and tests are not yet validated.

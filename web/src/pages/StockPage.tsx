@@ -12,6 +12,7 @@ import {
 } from "../api";
 import { useLocale } from "../i18n/LocaleProvider";
 import { Link } from "../router";
+import { Dialog } from "../shell/Dialog";
 
 export type StockScreen = "materials" | "movements" | "levels";
 
@@ -45,8 +46,13 @@ type MaterialValues = {
 type MovementValues = {
   materialCode: string;
   locationCode: string;
-  type: "RECEIPT" | "ISSUE";
+  type: StockMovementType;
   quantity: string;
+  reason: string;
+};
+type MaterialAction = {
+  material: StockMaterial;
+  kind: "deactivate" | "delete";
 };
 
 const EMPTY_MATERIAL: MaterialValues = {
@@ -61,6 +67,7 @@ const EMPTY_MOVEMENT: MovementValues = {
   locationCode: "MAIN",
   type: "RECEIPT",
   quantity: "",
+  reason: "",
 };
 
 function readStorage(key: string): string {
@@ -187,6 +194,9 @@ function MaterialsScreen({
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<MaterialAction | null>(null);
 
   useEffect(() => {
     try {
@@ -279,6 +289,35 @@ function MaterialsScreen({
     }
   }
 
+  function requestMaterialAction(material: StockMaterial, kind: MaterialAction["kind"]) {
+    setNotice("");
+    setActionError("");
+    setPendingAction({ material, kind });
+  }
+
+  async function applyMaterialAction(action: MaterialAction) {
+    setActionBusy(true);
+    setActionError("");
+    try {
+      if (action.kind === "deactivate") {
+        await api.deactivateMaterial(action.material.id);
+        setNotice(t("stock.materialDeactivated"));
+      } else {
+        await api.deleteMaterial(action.material.id);
+        setNotice(t("stock.materialDeleted"));
+      }
+      setRefresh((current) => current + 1);
+    } catch (error) {
+      setActionError(displayError(error, t("stock.lifecycleFailed")));
+      if (error instanceof ApiFailure && error.code === "MATERIAL_HAS_MOVEMENTS") {
+        setRefresh((current) => current + 1);
+      }
+    } finally {
+      setActionBusy(false);
+      setPendingAction(null);
+    }
+  }
+
   const hasFilter = filter.q !== "" || filter.kind !== "";
 
   return (
@@ -329,6 +368,7 @@ function MaterialsScreen({
       </form>
 
       {notice ? <p className="notice" role="status">{notice}</p> : null}
+      {actionError ? <p className="notice notice--error" role="alert">{actionError}</p> : null}
       {loadError ? <p className="notice notice--error" role="alert">{loadError}</p> : null}
       {loading ? <p className="loading">{t("loading")}</p> : null}
 
@@ -364,6 +404,7 @@ function MaterialsScreen({
                 <th>{t("stock.unit")}</th>
                 <th>{t("stock.supplierRef")}</th>
                 <th>{t("stock.status")}</th>
+                {canManage ? <th>{t("actions")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -375,6 +416,31 @@ function MaterialsScreen({
                   <td>{material.unit}</td>
                   <td>{material.supplierRef || "—"}</td>
                   <td>{material.active ? t("stock.active") : t("stock.inactive")}</td>
+                  {canManage ? (
+                    <td>
+                      {material.hasMovements ? (
+                        material.active ? (
+                          <button
+                            type="button"
+                            className="btn btn--secondary"
+                            disabled={actionBusy}
+                            onClick={() => requestMaterialAction(material, "deactivate")}
+                          >
+                            {t("stock.deactivateMaterial")}
+                          </button>
+                        ) : "—"
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          disabled={actionBusy}
+                          onClick={() => requestMaterialAction(material, "delete")}
+                        >
+                          {t("delete")}
+                        </button>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -471,6 +537,30 @@ function MaterialsScreen({
             </button>
           </div>
         </form>
+      ) : null}
+
+      {pendingAction ? (
+        <Dialog
+          title={
+            pendingAction.kind === "delete"
+              ? t("stock.deleteMaterialTitle")
+              : t("stock.deactivateMaterialTitle")
+          }
+          description={
+            pendingAction.kind === "delete"
+              ? t("stock.deleteMaterialBody")
+              : t("stock.deactivateMaterialBody")
+          }
+          confirmLabel={
+            actionBusy
+              ? pendingAction.kind === "delete" ? t("deleting") : t("stock.deactivating")
+              : pendingAction.kind === "delete" ? t("delete") : t("stock.deactivateMaterial")
+          }
+          onCancel={() => setPendingAction(null)}
+          onConfirm={() => applyMaterialAction(pendingAction)}
+          destructive
+          busy={actionBusy}
+        />
       ) : null}
     </div>
   );
@@ -589,9 +679,12 @@ function MovementsScreen({
     idempotencyKey.current = null;
     setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => {
-      if (!current[field]) return current;
       const next = { ...current };
       delete next[field];
+      if (field === "type") {
+        delete next.quantity;
+        delete next.reason;
+      }
       return next;
     });
   }
@@ -602,12 +695,24 @@ function MovementsScreen({
     setFieldErrors({});
     setNotice("");
     const quantity = Number(values.quantity);
-    if (!values.quantity || !Number.isFinite(quantity) || quantity <= 0) {
-      setFieldErrors({ quantity: t("stock.quantityPositive") });
+    const invalidQuantity =
+      !values.quantity ||
+      !Number.isFinite(quantity) ||
+      (values.type === "ADJUSTMENT" ? quantity === 0 : quantity <= 0);
+    if (invalidQuantity) {
+      setFieldErrors({
+        quantity: values.type === "ADJUSTMENT"
+          ? t("stock.adjustmentQuantityNonZero")
+          : t("stock.quantityPositive"),
+      });
       return;
     }
     if (!values.materialCode) {
       setFieldErrors({ materialCode: t("stock.materialRequired") });
+      return;
+    }
+    if (values.type === "ADJUSTMENT" && !values.reason.trim()) {
+      setFieldErrors({ reason: t("stock.adjustmentReasonRequired") });
       return;
     }
     if (selectedMaterial?.unit === "pcs" && !Number.isInteger(quantity)) {
@@ -625,6 +730,7 @@ function MovementsScreen({
           locationCode: values.locationCode,
           type: values.type,
           quantity,
+          reason: values.type === "ADJUSTMENT" ? values.reason.trim() : null,
         },
         idempotencyKey.current,
       );
@@ -642,7 +748,7 @@ function MovementsScreen({
     idempotencyKey.current = null;
     setSavedMovement(saved);
     setSavedLevel(null);
-    setValues((current) => ({ ...current, quantity: "" }));
+    setValues((current) => ({ ...current, quantity: "", reason: "" }));
     setNotice(t("stock.movementSaved"));
     setMovementFilter((current) => ({
       ...current,
@@ -712,10 +818,11 @@ function MovementsScreen({
             <select
               id="stock-movement-type"
               value={values.type}
-              onChange={(event) => updateValue("type", event.target.value as "RECEIPT" | "ISSUE")}
+              onChange={(event) => updateValue("type", event.target.value as StockMovementType)}
             >
               <option value="RECEIPT">{t("stock.receipt")}</option>
               <option value="ISSUE">{t("stock.issue")}</option>
+              <option value="ADJUSTMENT">{t("stock.adjustment")}</option>
             </select>
           </div>
           <div className="field">
@@ -741,7 +848,11 @@ function MovementsScreen({
             <input
               id="stock-movement-quantity"
               type="number"
-              min={selectedMaterial?.unit === "pcs" ? "1" : "0.001"}
+              min={
+                values.type === "ADJUSTMENT"
+                  ? undefined
+                  : selectedMaterial?.unit === "pcs" ? "1" : "0.001"
+              }
               step={selectedMaterial?.unit === "pcs" ? "1" : "0.001"}
               value={values.quantity}
               onChange={(event) => updateValue("quantity", event.target.value)}
@@ -753,6 +864,22 @@ function MovementsScreen({
             />
             <FieldError id="stock-movement-quantity" message={fieldErrors.quantity} />
           </div>
+          {values.type === "ADJUSTMENT" ? (
+            <div className="field">
+              <label htmlFor="stock-movement-reason">{t("stock.reason")}</label>
+              <input
+                id="stock-movement-reason"
+                value={values.reason}
+                onChange={(event) => updateValue("reason", event.target.value)}
+                required
+                aria-invalid={Boolean(fieldErrors.reason)}
+                aria-describedby={
+                  fieldErrors.reason ? "stock-movement-reason-error" : undefined
+                }
+              />
+              <FieldError id="stock-movement-reason" message={fieldErrors.reason} />
+            </div>
+          ) : null}
           {formError ? <p className="notice notice--error" role="alert">{formError}</p> : null}
           <button type="submit" className="btn btn--primary" disabled={submitting}>
             {submitting ? t("stock.postingMovement") : t("stock.postMovement")}

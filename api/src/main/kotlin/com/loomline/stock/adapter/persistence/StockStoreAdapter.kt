@@ -2,6 +2,7 @@ package com.loomline.stock.adapter.persistence
 
 import com.loomline.stock.domain.Material
 import com.loomline.stock.domain.MaterialKind
+import com.loomline.stock.domain.MaterialSummary
 import com.loomline.stock.domain.MovementPagePosition
 import com.loomline.stock.domain.StockLevel
 import com.loomline.stock.domain.StockMovement
@@ -40,7 +41,7 @@ class StockStoreAdapter : StockStore {
             .setParameter(8, material.createdAt)
             .executeUpdate() == 1
 
-    override fun listMaterials(kind: MaterialKind?, query: String?): List<Material> {
+    override fun listMaterials(kind: MaterialKind?, query: String?): List<MaterialSummary> {
         val search = query?.lowercase()?.let { "%$it%" }
         val rows = when {
             kind != null && search != null ->
@@ -58,12 +59,49 @@ class StockStoreAdapter : StockStore {
                 )
             else -> MaterialEntity.list("order by lower(code)")
         }
-        return rows.map(MaterialEntity::toDomain)
+        if (rows.isEmpty()) return emptyList()
+        val materialIds = rows.map { it.id }
+        val materialIdsWithMovements = entityManager.createQuery(
+            """
+            select distinct movement.materialId
+            from StockMovementEntity movement
+            where movement.materialId in :materialIds
+            """.trimIndent(),
+            UUID::class.java,
+        )
+            .setParameter("materialIds", materialIds)
+            .resultList
+            .toSet()
+        return rows.map { material ->
+            MaterialSummary(
+                material = material.toDomain(),
+                hasMovements = material.id in materialIdsWithMovements,
+            )
+        }
     }
 
     override fun findMaterialByCode(code: String): Material? =
         MaterialEntity.find("lower(code) = ?1", code.lowercase())
             .firstResult()?.toDomain()
+
+    override fun hasMovements(materialId: UUID): Boolean =
+        StockMovementEntity.count("materialId", materialId) > 0
+
+    override fun lockMaterial(id: UUID): Material? =
+        entityManager.find(MaterialEntity::class.java, id, LockModeType.PESSIMISTIC_WRITE)
+            ?.toDomain()
+
+    override fun deactivateMaterial(id: UUID): Material? {
+        val material = entityManager.find(MaterialEntity::class.java, id) ?: return null
+        material.active = false
+        return material.toDomain()
+    }
+
+    override fun deleteMaterial(id: UUID): Boolean {
+        val material = entityManager.find(MaterialEntity::class.java, id) ?: return false
+        entityManager.remove(material)
+        return true
+    }
 
     override fun locationIsActive(code: String): Boolean =
         StockLocationEntity.count("code = ?1 and active = true", code) > 0
@@ -88,8 +126,15 @@ class StockStoreAdapter : StockStore {
         return entity.toDomain(material.code)
     }
 
-    override fun lockMaterial(id: UUID): Material? =
-        entityManager.find(MaterialEntity::class.java, id, LockModeType.PESSIMISTIC_WRITE)
+    override fun lockMaterialByCode(code: String): Material? =
+        entityManager.createQuery(
+            "select material from MaterialEntity material where lower(material.code) = :code",
+            MaterialEntity::class.java,
+        )
+            .setParameter("code", code.lowercase())
+            .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+            .resultList
+            .firstOrNull()
             ?.toDomain()
 
     override fun balance(materialId: UUID, locationCode: String): BigDecimal =

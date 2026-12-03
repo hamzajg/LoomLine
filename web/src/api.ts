@@ -134,6 +134,7 @@ export type StockMaterial = {
   unit: string;
   supplierRef: string | null;
   active: boolean;
+  hasMovements: boolean;
 };
 
 export type StockMaterialInput = {
@@ -159,8 +160,9 @@ export type StockMovement = {
 export type StockMovementInput = {
   materialCode: string;
   locationCode: string;
-  type: "RECEIPT" | "ISSUE";
+  type: StockMovementType;
   quantity: number;
+  reason: string | null;
 };
 
 export type StockMovementPage = {
@@ -180,6 +182,8 @@ export type StockLevel = {
 export interface StockApi {
   listMaterials(filter?: { q?: string; kind?: StockMaterialKind }): Promise<StockMaterial[]>;
   createMaterial(input: StockMaterialInput): Promise<StockMaterial>;
+  deactivateMaterial(id: string): Promise<StockMaterial>;
+  deleteMaterial(id: string): Promise<void>;
   listMovements(filter?: {
     materialCode?: string;
     cursor?: string;
@@ -446,6 +450,18 @@ export const httpStockApi: StockApi = {
 
   async createMaterial(input) {
     return writeJson<StockMaterial>("/api/stock/materials", "POST", input);
+  },
+
+  async deactivateMaterial(id) {
+    return writeJson<StockMaterial>(
+      `/api/stock/materials/${encodeURIComponent(id)}/deactivate`,
+      "POST",
+      {},
+    );
+  },
+
+  async deleteMaterial(id) {
+    await deleteJson(`/api/stock/materials/${encodeURIComponent(id)}`);
   },
 
   async listMovements(filter = {}) {
