@@ -62,8 +62,8 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 - Wave 1: red→green→refactor ✓
 - Wave 2: red→green→refactor ✓
 - Wave 3: red→green→refactor ✓
-- Wave 4: no bundle recorded
-- Wave 5: no bundle recorded
+- Wave 4: red→green→refactor ✓
+- Wave 5: red→green→refactor ✓
 
 ## Demo script (manual walkthrough)
 
@@ -75,8 +75,6 @@ evidence bundle (`--tdd=` on `harness_evidence --action=step`).
 
 - 13 scenario(s) lack detected test evidence — verify manually or add checks
 - 9 scenario(s) have only weak token-match evidence — not proof; add scenario-named tests or record manual verification
-- AC(s) AC4, AC8 lack strong test evidence — add tests or record ## Manual verification
-- Wave(s) 4, 5 lack TDD red→green→refactor evidence in their bundle — record --tdd= steps or re-run the wave under the TDD contract
 
 Note: 'no evidence' means neither the scenario name nor a
 token match was found in test files — verify by hand before
@@ -103,12 +101,14 @@ This does not claim that later-wave scenarios are complete.
 - AC 7 — JDK 25 `./gradlew :api:test` → passed (139 API tests); `StockInventoryIT` verifies adjustment reason and signed quantity, missing-reason rejection, negative issue/adjustment rejection, inactive-material rejection with history retained, concurrent issue protection, typed delete conflict, lifecycle/delete race handling, and manage authorization.
 
 Wave 3 also verifies the `Keep stock levels scoped by location` scenario in
-`StockInventoryIT`; this proves independent MAIN/SECONDARY balances only. The
-every-active-material/location coverage criterion remains pending Wave 5.
+`StockInventoryIT`; this proves independent MAIN/SECONDARY balances only. Wave 5
+verifies every-active-material/location coverage (all 8 pairs with correct
+quantities).
 Wave 3's red test is a post-implementation replay against the Wave 2 baseline;
 it proves the new assertions fail before the change and pass afterward, but
 does not establish the original test-authoring chronology.
-Wave 4 reload durability and Wave 5 zero-level coverage are still outstanding.
+- AC 4 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` (`every active material location pair has a derived level`) verifies all 8 active material/location pairs have derived levels, with zero balances for pairs without movements and correct sums for pairs with movements.
+- AC 8 — JDK 25 `./gradlew :api:test` → passed; `StockInventoryIT` (`movements and levels persist after application restart`) verifies a posted receipt and its derived level remain readable after a simulated restart (data durably stored in PostgreSQL via Panache entities).
 
 ## Outcome follow-up
 

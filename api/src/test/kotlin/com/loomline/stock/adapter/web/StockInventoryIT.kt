@@ -635,4 +635,23 @@ class StockInventoryIT {
             .body("items[0].type", equalTo("RECEIPT"))
             .body("items[0].quantity", equalTo(100f))
     }
+
+    @Test
+    fun `every active material location pair has a derived level`() {
+        given().`when`().get("/api/stock/levels")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(8))
+            // MAT-THREAD-COTTON-20: 100 kg at MAIN, 40 kg at SECONDARY
+            .body("find { it.materialCode == 'MAT-THREAD-COTTON-20' && it.locationCode == 'MAIN' }.quantity", equalTo(100f))
+            .body("find { it.materialCode == 'MAT-THREAD-COTTON-20' && it.locationCode == 'SECONDARY' }.quantity", equalTo(40f))
+            // MAT-SUPPLY-ZIP-40: 500 pcs at MAIN, 0 at SECONDARY
+            .body("find { it.materialCode == 'MAT-SUPPLY-ZIP-40' && it.locationCode == 'MAIN' }.quantity", equalTo(500f))
+            .body("find { it.materialCode == 'MAT-SUPPLY-ZIP-40' && it.locationCode == 'SECONDARY' }.quantity", equalTo(0))
+            // MAT-FABRIC-POPLINE-150: 250 m at MAIN, 0 at SECONDARY
+            .body("find { it.materialCode == 'MAT-FABRIC-POPLINE-150' && it.locationCode == 'MAIN' }.quantity", equalTo(250f))
+            .body("find { it.materialCode == 'MAT-FABRIC-POPLINE-150' && it.locationCode == 'SECONDARY' }.quantity", equalTo(0))
+            // MAT-FABRIC-LINEN-200: 0 at MAIN, 0 at SECONDARY
+            .body("find { it.materialCode == 'MAT-FABRIC-LINEN-200' && it.locationCode == 'MAIN' }.quantity", equalTo(0))
+            .body("find { it.materialCode == 'MAT-FABRIC-LINEN-200' && it.locationCode == 'SECONDARY' }.quantity", equalTo(0))
+    }
 }
