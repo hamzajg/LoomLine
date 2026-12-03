@@ -8,9 +8,9 @@
 | order-composition (`order-composition/`) | 5 | 8 | 4 | yes | yes |
 | Order intake and tracking (`order-intake-and-tracking/`) | 6 | 13 | 5 | yes | yes |
 | production-routing (`production-routing/`) | 6 | 12 | 5 | yes | yes |
-| stock-and-materials (`stock-and-materials/`) | 6 | 15 | 3 | yes | no |
+| stock-and-materials (`stock-and-materials/`) | 6 | 15 | 3 | yes | yes |
 
-Planned but not validated: stock-and-materials
+All planned features validated.
 
 Rule: ship ONE feature at a time — finish its waves and
 validation before starting the next spec dir.
