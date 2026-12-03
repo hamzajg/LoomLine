@@ -1,0 +1,74 @@
+{
+  "schema": "openharness.evidence/2",
+  "feature": "equipment-management",
+  "wave": 4,
+  "run_id": "20261203T095053Z-39acd12",
+  "created_at": "2026-12-03T09:50:53Z",
+  "repo": {
+    "slug": "",
+    "branch": "",
+    "head": "39acd12aae4b60bebda4494d60722ad4854685d4",
+    "base": "main"
+  },
+  "ci": {
+    "pr": null,
+    "url": null,
+    "sha": null,
+    "conclusion": null
+  },
+  "verdict": "pass",
+  "kind": "proof",
+  "summary": "",
+  "not_verified": [],
+  "capture": {},
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Wave 4: equipment status survives restart (red - list returns empty)",
+      "kind": "command",
+      "status": "fail",
+      "started_at": "2026-12-03T09:51:26Z",
+      "duration_ms": 20785,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.equipment.adapter.web.EquipmentInventoryIT.equipment status survives application restart'",
+      "cwd": ".",
+      "exit_code": 1,
+      "log": "logs/s1.log",
+      "artifacts": [],
+      "expected_failure": true,
+      "tdd": "red"
+    },
+    {
+      "id": "s2",
+      "title": "Wave 4: equipment test suite green",
+      "kind": "command",
+      "status": "pass",
+      "started_at": "2026-12-03T09:52:09Z",
+      "duration_ms": 16597,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.equipment.adapter.web.EquipmentInventoryIT'",
+      "cwd": ".",
+      "exit_code": 0,
+      "log": "logs/s2.log",
+      "artifacts": [],
+      "tdd": "green"
+    },
+    {
+      "id": "s3",
+      "title": "Wave 4: refactor re-run",
+      "kind": "command",
+      "status": "pass",
+      "started_at": "2026-12-03T09:52:34Z",
+      "duration_ms": 10877,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.equipment.adapter.web.EquipmentInventoryIT' 2>&1 | tail -3 && cd web && npx vitest run 2>&1 | tail -3 && npx tsc -b --noEmit 2>&1 | tail -3",
+      "cwd": ".",
+      "exit_code": 0,
+      "log": "logs/s3.log",
+      "artifacts": [],
+      "tdd": "refactor"
+    }
+  ],
+  "redactions": [],
+  "environment": {
+    "os": "linux",
+    "python": "3.13.15"
+  }
+}

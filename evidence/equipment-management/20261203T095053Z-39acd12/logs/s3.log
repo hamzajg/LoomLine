@@ -1,0 +1,15 @@
+$ JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.equipment.adapter.web.EquipmentInventoryIT' 2>&1 | tail -3 && cd web && npx vitest run 2>&1 | tail -3 && npx tsc -b --noEmit 2>&1 | tail -3
+cwd: .
+started: 2026-12-03T09:52:34Z
+--- stdout ---
+BUILD SUCCESSFUL in 6s
+9 actionable tasks: 9 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+   Start at  10:52:40
+   Duration  2.53s (transform 524ms, setup 376ms, collect 1.60s, tests 6.80s, environment 4.16s, prepare 650ms)
+
+npm notice run loomline-web@0.1.0 npx
+npm notice run 'tsc' -b --noEmit
+--- stderr ---
+
+--- exit 0 in 10877ms ---
