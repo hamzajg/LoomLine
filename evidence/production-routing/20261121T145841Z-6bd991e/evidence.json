@@ -29,7 +29,7 @@
       "started_at": "2026-11-21T14:58:47Z",
       "duration_ms": 1598,
       "cmd": "./gradlew :api:test",
-      "cwd": "/home/kali/factory/openharness/sources/LoomLine",
+      "cwd": "~/factory/openharness/sources/LoomLine",
       "exit_code": 0,
       "log": "logs/s1.log",
       "artifacts": [],
