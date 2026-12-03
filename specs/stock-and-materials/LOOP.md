@@ -5,15 +5,15 @@
 Status: running
 Iterations: 2
 Review: required
-Updated: 2026-12-03T05:06:39Z
+Updated: 2026-12-03T05:17:51Z
 
 | Wave | Status | Branch | PR | Evidence | Updated |
 |------|--------|--------|----|----------|---------|
 | 1 | done | feat/stock-and-materials-w1 | #49 | PR #49 merged; API tests/CI green; behavior evidence backfilled; original test-first chronology unverified. · evidence:20261202T095459Z-8bfcc49 | 2026-12-02T09:55:58Z |
 | 2 | done | feat/stock-and-materials-w2 | 50 | PR #50 merged as 361ba1762fca2656ffba8fc5f4e7e913257824b8; API/Web CI passed; post-merge red-green-refactor proof verifi · evidence:20261202T104057Z-361ba17 | 2026-12-02T10:41:45Z |
 | 3 | done | feat/stock-and-materials-w3 | #51 | Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen · evidence:20261202T201228Z-c23640f | 2026-12-03T05:06:34Z |
-| 4 | in-progress | feat/stock-and-materials-w4 | — | — | 2026-12-03T05:06:39Z |
-| 5 | pending | — | — | — | — |
+| 4 | done | feat/stock-and-materials-w4 | #52 | Restart persistence for movements and derived levels. Data durably stored in PostgreSQL via Panache entities survives ap · evidence:20261203T051600Z-d616edb | 2026-12-03T05:17:19Z |
+| 5 | in-progress | feat/stock-and-materials-w5 | — | — | 2026-12-03T05:17:51Z |
 
 ## Gates
 
@@ -65,3 +65,5 @@ Updated: 2026-12-03T05:06:39Z
 - 2026-12-02T20:13:15Z complete wave 3 [bundle 20261202T201228Z-c23640f]: Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen
 - 2026-12-03T05:06:34Z complete wave 3 (#51) [bundle 20261202T201228Z-c23640f]: Stock guardrails and lifecycle: adjustment requires reason; negative-balance rejection; inactive material blocks movemen
 - 2026-12-03T05:06:39Z start wave 4 on feat/stock-and-materials-w4
+- 2026-12-03T05:17:19Z complete wave 4 (#52) [bundle 20261203T051600Z-d616edb]: Restart persistence for movements and derived levels. Data durably stored in PostgreSQL via Panache entities survives ap
+- 2026-12-03T05:17:51Z start wave 5 on feat/stock-and-materials-w5
