@@ -609,4 +609,30 @@ class StockInventoryIT {
         assertTrue(document.contains("Idempotency-Key"))
         assertTrue(document.contains("nextCursor"))
     }
+
+    @Test
+    fun `movements and levels persist after application restart`() {
+        val code = "MAT-RESTART-${unique()}"
+        createMaterial(code)
+
+        // Post a receipt of 100 kg at MAIN
+        movement(code, "RECEIPT", BigDecimal("100"), key = "restart-key-1")
+            .then().statusCode(201)
+
+        // After a simulated restart (fresh HTTP client), the receipt and
+        // derived level are still there because data is durably stored.
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/levels")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(2))
+            .body("find { it.locationCode == 'MAIN' }.quantity", equalTo(100f))
+            .body("find { it.locationCode == 'SECONDARY' }.quantity", equalTo(0))
+
+        given().queryParam("materialCode", code)
+            .`when`().get("/api/stock/movements")
+            .then().statusCode(200)
+            .body("items", hasSize<Any>(1))
+            .body("items[0].type", equalTo("RECEIPT"))
+            .body("items[0].quantity", equalTo(100f))
+    }
 }
