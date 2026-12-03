@@ -1,0 +1,90 @@
+$ cd /tmp/stock-w1-baseline && ./gradlew :api:test --tests 'com.loomline.stock.adapter.web.StockInventoryIT' --no-daemon
+cwd: .
+started: 2026-12-02T09:55:05Z
+--- stdout ---
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :api:processResources UP-TO-DATE
+> Task :api:quarkusGenerateAppModel UP-TO-DATE
+> Task :api:quarkusGenerateCode UP-TO-DATE
+> Task :api:compileKotlin UP-TO-DATE
+> Task :api:compileJava NO-SOURCE
+> Task :api:classes UP-TO-DATE
+> Task :api:jar UP-TO-DATE
+> Task :api:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :api:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :api:quarkusGenerateTestAppModel
+> Task :api:quarkusGenerateCodeTests
+> Task :api:compileTestKotlin UP-TO-DATE
+> Task :api:compileTestJava NO-SOURCE
+> Task :api:processTestResources NO-SOURCE
+> Task :api:testClasses UP-TO-DATE
+Reuse was requested but the environment does not support the reuse of containers
+To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at /home/kali/.testcontainers.properties
+Unrecognized configuration key "quarkus.oidc.roles.role-claim-paths" was provided; it will be ignored; verify that the dependency extension for this configuration is set or that you did not make a typo
+
+> Task :api:test
+
+StockInventoryIT > concurrent reuse of an idempotency key creates one movement() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > identical movement retries replay once and key reuse conflicts() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > planner can read stock but cannot create materials or movements() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:378
+
+StockInventoryIT > material codes are unique without case sensitivity() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > reject unknown material and location with field errors() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:141
+
+StockInventoryIT > create and filter materials by kind and search text() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:74
+
+StockInventoryIT > reject non-positive and unsupported precision quantities() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > Page through stock movements by cursor() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > receipts and issues update the derived level() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > movement writes require an idempotency key() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > supervisor can read stock but cannot create materials or movements() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:345
+
+StockInventoryIT > concurrent issues serialize the balance check() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+StockInventoryIT > movement pagination rejects invalid limits and cursors() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:333
+
+StockInventoryIT > generated OpenAPI documents stock endpoints() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:399
+
+StockInventoryIT > issue cannot make a location balance negative() FAILED
+    java.lang.AssertionError at StockInventoryIT.kt:38
+
+> Task :api:test FAILED
+9 actionable tasks: 3 executed, 6 up-to-date
+--- stderr ---
+
+15 tests completed, 15 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':api:test'.
+> There were failing tests. See the report at: file:///tmp/stock-w1-baseline/api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 16s
+--- exit 1 in 16826ms ---

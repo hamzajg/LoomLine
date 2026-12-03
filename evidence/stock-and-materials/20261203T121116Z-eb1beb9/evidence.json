@@ -1,0 +1,74 @@
+{
+  "schema": "openharness.evidence/2",
+  "feature": "stock-and-materials",
+  "wave": 5,
+  "run_id": "20261203T121116Z-eb1beb9",
+  "created_at": "2026-12-03T12:11:16Z",
+  "repo": {
+    "slug": "",
+    "branch": "",
+    "head": "eb1beb9ca0a6e845546ec2e478be5df102beb021",
+    "base": "main"
+  },
+  "ci": {
+    "pr": null,
+    "url": null,
+    "sha": null,
+    "conclusion": null
+  },
+  "verdict": "pass",
+  "kind": "proof",
+  "summary": "",
+  "not_verified": [],
+  "capture": {},
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Wave 5: derived level coverage test (red - levels returns empty)",
+      "kind": "command",
+      "status": "fail",
+      "started_at": "2026-12-03T12:11:30Z",
+      "duration_ms": 20498,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.stock.adapter.web.StockInventoryIT.every active material location pair has a derived level'",
+      "cwd": ".",
+      "exit_code": 1,
+      "log": "logs/s1.log",
+      "artifacts": [],
+      "expected_failure": true,
+      "tdd": "red"
+    },
+    {
+      "id": "s2",
+      "title": "Wave 5: API test suite green",
+      "kind": "command",
+      "status": "pass",
+      "started_at": "2026-12-03T12:12:05Z",
+      "duration_ms": 6965,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.stock.adapter.web.StockInventoryIT'",
+      "cwd": ".",
+      "exit_code": 0,
+      "log": "logs/s2.log",
+      "artifacts": [],
+      "tdd": "green"
+    },
+    {
+      "id": "s3",
+      "title": "Wave 5: refactor re-run",
+      "kind": "command",
+      "status": "pass",
+      "started_at": "2026-12-03T12:12:19Z",
+      "duration_ms": 11762,
+      "cmd": "JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.stock.adapter.web.StockInventoryIT' 2>&1 | tail -3 && cd web && npx vitest run 2>&1 | tail -3 && npx tsc -b --noEmit 2>&1 | tail -3",
+      "cwd": ".",
+      "exit_code": 0,
+      "log": "logs/s3.log",
+      "artifacts": [],
+      "tdd": "refactor"
+    }
+  ],
+  "redactions": [],
+  "environment": {
+    "os": "linux",
+    "python": "3.13.15"
+  }
+}
