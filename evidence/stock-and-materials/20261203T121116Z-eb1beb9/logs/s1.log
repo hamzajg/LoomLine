@@ -21,7 +21,7 @@ Daemon will be stopped at the end of the build
 > Task :api:compileTestJava NO-SOURCE
 > Task :api:testClasses UP-TO-DATE
 Reuse was requested but the environment does not support the reuse of containers
-To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at /home/kali/.testcontainers.properties
+To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at ~/.testcontainers.properties
 Unrecognized configuration key "quarkus.oidc.roles.role-claim-paths" was provided; it will be ignored; verify that the dependency extension for this configuration is set or that you did not make a typo
 
 > Task :api:test
@@ -39,7 +39,7 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':api:test'.
-> There were failing tests. See the report at: file:///home/kali/factory/openharness/sources/LoomLine-stock-and-materials-discovery/api/build/reports/tests/test/index.html
+> There were failing tests. See the report at: file://~/factory/openharness/sources/LoomLine-stock-and-materials-discovery/api/build/reports/tests/test/index.html
 
 * Try:
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
