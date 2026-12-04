@@ -23,4 +23,12 @@ class EquipmentApplicationService(
         query: String?,
     ): List<EquipmentSummary> =
         inventory.listEquipmentRaw(type, status, query)
+
+    @Transactional
+    fun deactivateEquipment(referenceCode: String): Equipment? =
+        inventory.deactivateEquipment(referenceCode)
+
+    @Transactional
+    fun reactivateEquipment(referenceCode: String): Equipment? =
+        inventory.reactivateEquipment(referenceCode)
 }

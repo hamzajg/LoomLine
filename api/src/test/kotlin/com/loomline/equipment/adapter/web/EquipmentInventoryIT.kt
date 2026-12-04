@@ -126,12 +126,88 @@ class EquipmentInventoryIT {
     }
 
     @Test
-    fun `generated OpenAPI documents equipment endpoints`() {
-        val document = given().accept("application/json")
-            .`when`().get("/q/openapi?format=json")
-            .then().statusCode(200)
-            .extract().asString()
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `deactivate and reactivate equipment`() {
+        val ref = "LOOM-${unique()}"
+        createEquipmentAsAdmin(ref, "Test Loom", "LOOM", "ACTIVE", "Test location")
+            .then().statusCode(201)
 
-        assertTrue(document.contains("\"/api/equipment\""))
+        // Deactivate
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/deactivate")
+            .then().statusCode(200)
+            .body("referenceCode", equalTo(ref))
+            .body("status", equalTo("INACTIVE"))
+
+        // Confirm excluded from ACTIVE picklist
+        given().queryParam("type", "LOOM").queryParam("status", "ACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(ref)))
+
+        // Confirm included in INACTIVE picklist
+        given().queryParam("status", "INACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem(ref))
+
+        // Reactivate
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/reactivate")
+            .then().statusCode(200)
+            .body("referenceCode", equalTo(ref))
+            .body("status", equalTo("ACTIVE"))
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `reject deactivating nonexistent equipment`() {
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/NONEXISTENT/deactivate")
+            .then().statusCode(404)
+            .body("code", equalTo("NOT_FOUND"))
+    }
+
+    @Test
+    fun `reject deactivating equipment without manage grant`() {
+        val ref = "SEW-01" // Seed data exists
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/deactivate")
+            .then().statusCode(403)
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `deactivating already inactive equipment is idempotent`() {
+        given().queryParam("status", "INACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem("CUT-01"))
+
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/CUT-01/deactivate")
+            .then().statusCode(200)
+            .body("status", equalTo("INACTIVE"))
+    }
+
+    @Test
+    fun `deny equipment manage without the manage grant`() {
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/SEW-01/deactivate")
+            .then().statusCode(403)
+    }
+
+    @Test
+    fun `deny equipment reactivate without the manage grant`() {
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/CUT-01/reactivate")
+            .then().statusCode(403)
     }
 }

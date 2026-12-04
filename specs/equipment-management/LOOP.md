@@ -5,12 +5,12 @@
 Status: running
 Iterations: 2
 Review: required
-Updated: 2026-12-03T09:33:18Z
+Updated: 2026-12-03T09:44:00Z
 
 | Wave | Status | Branch | PR | Evidence | Updated |
 |------|--------|--------|----|----------|---------|
 | 1 | done | feat/equipment-management-w1 | — | Equipment create and list/filter. REST API at /api/equipment with create (manage grant) and list/filter (view grant). Po · evidence:20261203T093138Z-39acd12 | 2026-12-03T09:33:18Z |
-| 2 | pending | — | — | — | — |
+| 2 | done | feat/equipment-management-w2 | — | Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma · evidence:20261203T094227Z-39acd12 | 2026-12-03T09:44:00Z |
 | 3 | pending | — | — | — | — |
 | 4 | pending | — | — | — | — |
 | 5 | pending | — | — | — | — |
@@ -34,3 +34,5 @@ Updated: 2026-12-03T09:33:18Z
 - 2026-12-03T07:23:55Z gate G4 met: file:specs/equipment-management/EXAMPLES.feature
 - 2026-12-03T07:25:18Z start wave 1 on feat/equipment-management-w1
 - 2026-12-03T09:33:18Z complete wave 1 [bundle 20261203T093138Z-39acd12]: Equipment create and list/filter. REST API at /api/equipment with create (manage grant) and list/filter (view grant). Po
+- 2026-12-03T09:35:06Z start wave 2 on feat/equipment-management-w2
+- 2026-12-03T09:44:00Z complete wave 2 [bundle 20261203T094227Z-39acd12]: Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma

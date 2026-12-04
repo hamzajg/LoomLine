@@ -12,6 +12,7 @@ import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.Produces
+import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
@@ -93,6 +94,28 @@ class EquipmentResource(
         }
     }
 
+    @POST
+    @Path("{referenceCode}/deactivate")
+    fun deactivateEquipment(@PathParam("referenceCode") referenceCode: String): Response {
+        policy.require("equipment", manage = true)
+        val equipment = service.deactivateEquipment(referenceCode)
+        return when (equipment) {
+            null -> notFound("Equipment not found: $referenceCode")
+            else -> Response.ok(EquipmentResponse.from(equipment)).build()
+        }
+    }
+
+    @POST
+    @Path("{referenceCode}/reactivate")
+    fun reactivateEquipment(@PathParam("referenceCode") referenceCode: String): Response {
+        policy.require("equipment", manage = true)
+        val equipment = service.reactivateEquipment(referenceCode)
+        return when (equipment) {
+            null -> notFound("Equipment not found: $referenceCode")
+            else -> Response.ok(EquipmentResponse.from(equipment)).build()
+        }
+    }
+
     private fun invalid(message: String, fieldErrors: Map<String, String>) =
         Response.status(Response.Status.BAD_REQUEST)
             .entity(
@@ -107,5 +130,10 @@ class EquipmentResource(
     private fun conflict(code: String, message: String) =
         Response.status(Response.Status.CONFLICT)
             .entity(EquipmentErrorResponse(code = code, message = message))
+            .build()
+
+    private fun notFound(message: String) =
+        Response.status(Response.Status.NOT_FOUND)
+            .entity(EquipmentErrorResponse(code = "NOT_FOUND", message = message))
             .build()
 }
