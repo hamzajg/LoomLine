@@ -1,9 +1,9 @@
 {
   "feature": "equipment-management",
-  "status": "running",
+  "status": "done",
   "iterations": 2,
   "review": "required",
-  "updated": "2026-12-03T09:48:30Z",
+  "updated": "2026-12-03T10:00:32Z",
   "waves": {
     "1": {
       "status": "done",
@@ -28,6 +28,22 @@
       "evidence": "Equipment authorization: view/manage grants. Added policy.require('equipment') to listEquipment. Added maintenance-lead ",
       "bundle": "20261203T094622Z-39acd12",
       "updated": "2026-12-03T09:48:30Z"
+    },
+    "4": {
+      "status": "done",
+      "branch": "feat/equipment-management-w4",
+      "pr": "\u2014",
+      "evidence": "Equipment durability: status survives application restart. Equipment stored in PostgreSQL via Panache entities; deactiva",
+      "bundle": "20261203T095053Z-39acd12",
+      "updated": "2026-12-03T09:53:00Z"
+    },
+    "5": {
+      "status": "done",
+      "branch": "\u2014",
+      "pr": "\u2014",
+      "evidence": "Equipment empty state UX: empty list returns empty array, create path works from empty state, field errors on bad input.",
+      "bundle": "20261203T095618Z-39acd12",
+      "updated": "2026-12-03T09:58:13Z"
     }
   },
   "gates": {
@@ -68,6 +84,10 @@
     "2026-12-03T09:35:06Z start wave 2 on feat/equipment-management-w2",
     "2026-12-03T09:44:00Z complete wave 2 [bundle 20261203T094227Z-39acd12]: Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma",
     "2026-12-03T09:44:35Z start wave 3 on feat/equipment-management-w3",
-    "2026-12-03T09:48:30Z complete wave 3 [bundle 20261203T094622Z-39acd12]: Equipment authorization: view/manage grants. Added policy.require('equipment') to listEquipment. Added maintenance-lead "
+    "2026-12-03T09:48:30Z complete wave 3 [bundle 20261203T094622Z-39acd12]: Equipment authorization: view/manage grants. Added policy.require('equipment') to listEquipment. Added maintenance-lead ",
+    "2026-12-03T09:49:10Z start wave 4 on feat/equipment-management-w4",
+    "2026-12-03T09:53:00Z complete wave 4 [bundle 20261203T095053Z-39acd12]: Equipment durability: status survives application restart. Equipment stored in PostgreSQL via Panache entities; deactiva",
+    "2026-12-03T09:58:13Z complete wave 5 [bundle 20261203T095618Z-39acd12]: Equipment empty state UX: empty list returns empty array, create path works from empty state, field errors on bad input.",
+    "2026-12-03T10:00:32Z feature validated and shipped"
   ]
 }
