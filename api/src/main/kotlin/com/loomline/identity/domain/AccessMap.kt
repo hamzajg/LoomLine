@@ -14,6 +14,7 @@ object AccessMap {
     val ROLES = listOf(
         "administrator",
         "production-planner",
+        "maintenance-lead",
         "production-supervisor",
         "inventory-manager",
     )
@@ -29,6 +30,12 @@ object AccessMap {
             "stock" to view,
             "commercial" to view,
             "equipment" to view,
+        ),
+        "maintenance-lead" to mapOf(
+            "production" to view,
+            "stock" to view,
+            "commercial" to view,
+            "equipment" to manage,
         ),
         "production-supervisor" to mapOf(
             "production" to view,

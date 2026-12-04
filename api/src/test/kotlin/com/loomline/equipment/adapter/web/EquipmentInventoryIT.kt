@@ -210,4 +210,37 @@ class EquipmentInventoryIT {
             .`when`().post("/api/equipment/CUT-01/reactivate")
             .then().statusCode(403)
     }
+
+    @Test
+    @TestSecurity(user = "maintenance-lead", roles = ["maintenance-lead"])
+    fun `maintenance lead manages equipment`() {
+        val ref = "LOOM-${unique()}"
+        given().contentType(ContentType.JSON)
+            .body(
+                mapOf(
+                    "referenceCode" to ref,
+                    "label" to "Maintenance Loom",
+                    "type" to "LOOM",
+                    "status" to "ACTIVE",
+                    "locationNote" to "Maintenance bay",
+                ),
+            )
+            .`when`().post("/api/equipment")
+            .then().statusCode(201)
+            .body("referenceCode", equalTo(ref))
+
+        // Maintenance lead can deactivate
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/deactivate")
+            .then().statusCode(200)
+            .body("status", equalTo("INACTIVE"))
+
+        // Maintenance lead can reactivate
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/reactivate")
+            .then().statusCode(200)
+            .body("status", equalTo("ACTIVE"))
+    }
 }
