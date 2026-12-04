@@ -67,7 +67,7 @@ a{color:inherit}
 <div class="step fail"><span class="dot"></span><div><div><b>Frontend test suite</b> <span class="pill">fail</span></div><div class="cmd">npm test --prefix web</div><div class="note">33 tests pass, 0 failed</div></div><span class="note">80ms</span></div>
 <h2>Logs</h2>
 <details><summary>s1 · Backend test suite (exit 0)</summary><pre>$ ./gradlew :api:test
-cwd: /home/kali/factory/openharness/sources/LoomLine
+cwd: ~/factory/openharness/sources/LoomLine
 started: 2026-11-21T15:07:37Z
 --- stdout ---
 &gt; Task :api:checkKotlinGradlePluginConfigurationErrors SKIPPED
@@ -96,19 +96,19 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 --- exit 0 in 1522ms ---
 </pre></details>
 <details><summary>s2 · Frontend test suite (exit 254)</summary><pre>$ npm test --prefix web
-cwd: /home/kali/factory/openharness/sources/LoomLine/web
+cwd: ~/factory/openharness/sources/LoomLine/web
 started: 2026-11-21T15:07:39Z
 --- stdout ---
 
 --- stderr ---
 npm error code ENOENT
 npm error syscall open
-npm error path /home/kali/factory/openharness/sources/LoomLine/web/web/package.json
+npm error path ~/factory/openharness/sources/LoomLine/web/web/package.json
 npm error errno -2
-npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open &#x27;/home/kali/factory/openharness/sources/LoomLine/web/web/package.json&#x27;
+npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open &#x27;~/factory/openharness/sources/LoomLine/web/web/package.json&#x27;
 npm error enoent This is related to npm not being able to find a file.
 npm error enoent
-npm error A complete log of this run can be found in: /home/kali/.npm/_logs/2026-11-21T15_07_39_222Z-debug-0.log
+npm error A complete log of this run can be found in: ~/.npm/_logs/2026-11-21T15_07_39_222Z-debug-0.log
 --- exit 254 in 80ms ---
 </pre></details>
 <p class="footer">Regenerate with <code>python -m openharness run harness_evidence --action=render --bundle=evidence/production-routing/20261121T150731Z-11d4212</code> · verify with <code>--action=verify</code> · this page is generated, never edited by hand.</p>

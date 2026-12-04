@@ -1,9 +1,9 @@
 $ npm test
-cwd: /home/kali/factory/openharness/sources/LoomLine/web
+cwd: ~/factory/openharness/sources/LoomLine/web
 started: 2026-11-21T15:16:58Z
 --- stdout ---
 
- RUN  v3.2.7 /home/kali/factory/openharness/sources/LoomLine/web
+ RUN  v3.2.7 ~/factory/openharness/sources/LoomLine/web
 
  ✓ src/pages/SignInPage.test.tsx (2 tests) 276ms
  ✓ src/App.test.tsx (5 tests) 476ms

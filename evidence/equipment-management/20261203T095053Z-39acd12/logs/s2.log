@@ -21,7 +21,7 @@ Daemon will be stopped at the end of the build
 > Task :api:processTestResources NO-SOURCE
 > Task :api:testClasses UP-TO-DATE
 Reuse was requested but the environment does not support the reuse of containers
-To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at /home/kali/.testcontainers.properties
+To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at ~/.testcontainers.properties
 Unrecognized configuration key "quarkus.oidc.roles.role-claim-paths" was provided; it will be ignored; verify that the dependency extension for this configuration is set or that you did not make a typo
 > Task :api:test
 

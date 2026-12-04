@@ -1,5 +1,5 @@
 $ ./gradlew :api:test
-cwd: /home/kali/factory/openharness/sources/LoomLine/api
+cwd: ~/factory/openharness/sources/LoomLine/api
 started: 2026-11-21T14:58:08Z
 --- stdout ---
 
