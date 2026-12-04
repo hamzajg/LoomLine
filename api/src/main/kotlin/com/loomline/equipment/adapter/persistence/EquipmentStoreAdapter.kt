@@ -131,4 +131,38 @@ class EquipmentStoreAdapter : EquipmentStore {
     override fun findEquipmentByReferenceCode(referenceCode: String): Equipment? =
         EquipmentEntity.find("lower(referenceCode) = ?1", referenceCode.lowercase())
             .firstResult()?.toDomain()
+
+    override fun deactivateEquipment(referenceCode: String): Equipment? {
+        val updated = entityManager.createNativeQuery(
+            """
+            update equipment
+            set status = 'INACTIVE'
+            where lower(reference_code) = lower(?1) and status != 'INACTIVE'
+            """.trimIndent(),
+        )
+            .setParameter(1, referenceCode)
+            .executeUpdate()
+        return if (updated == 1) {
+            findEquipmentByReferenceCode(referenceCode)
+        } else {
+            null
+        }
+    }
+
+    override fun reactivateEquipment(referenceCode: String): Equipment? {
+        val updated = entityManager.createNativeQuery(
+            """
+            update equipment
+            set status = 'ACTIVE'
+            where lower(reference_code) = lower(?1) and status != 'ACTIVE'
+            """.trimIndent(),
+        )
+            .setParameter(1, referenceCode)
+            .executeUpdate()
+        return if (updated == 1) {
+            findEquipmentByReferenceCode(referenceCode)
+        } else {
+            null
+        }
+    }
 }

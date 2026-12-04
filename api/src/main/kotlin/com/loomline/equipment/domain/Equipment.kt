@@ -61,6 +61,10 @@ interface EquipmentStore {
     fun findEquipmentByReferenceCode(referenceCode: String): Equipment?
 
     fun listEquipmentRaw(): List<EquipmentSummary>
+
+    fun deactivateEquipment(referenceCode: String): Equipment?
+
+    fun reactivateEquipment(referenceCode: String): Equipment?
 }
 
 /** Framework-free equipment rules; transactions and persistence are supplied by the adapter. */
@@ -152,6 +156,26 @@ class EquipmentInventory(
 
     fun listEquipmentRaw(): List<EquipmentSummary> =
         listEquipmentRaw(null, null, null)
+
+    fun deactivateEquipment(referenceCode: String): Equipment? =
+        store.findEquipmentByReferenceCode(referenceCode)?.let { equipment ->
+            if (equipment.status != EquipmentStatus.INACTIVE) {
+                store.deactivateEquipment(referenceCode)
+                equipment.copy(status = EquipmentStatus.INACTIVE)
+            } else {
+                equipment
+            }
+        }
+
+    fun reactivateEquipment(referenceCode: String): Equipment? =
+        store.findEquipmentByReferenceCode(referenceCode)?.let { equipment ->
+            if (equipment.status != EquipmentStatus.ACTIVE) {
+                store.reactivateEquipment(referenceCode)
+                equipment.copy(status = EquipmentStatus.ACTIVE)
+            } else {
+                equipment
+            }
+        }
 
     private companion object {
         const val MAX_REFERENCE_CODE_LENGTH = 64
