@@ -1,5 +1,5 @@
 $ ./gradlew :api:test
-cwd: /home/kali/factory/openharness/sources/LoomLine
+cwd: ~/factory/openharness/sources/LoomLine
 started: 2026-11-21T15:15:44Z
 --- stdout ---
 > Task :api:checkKotlinGradlePluginConfigurationErrors SKIPPED

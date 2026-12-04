@@ -1,0 +1,33 @@
+$ JAVA_HOME=~/factory/.jdk/jdk-25 ./gradlew :api:test --no-daemon --tests 'com.loomline.equipment.adapter.web.EquipmentInventoryIT'
+cwd: .
+started: 2026-12-03T09:43:06Z
+--- stdout ---
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :api:processResources UP-TO-DATE
+> Task :api:quarkusGenerateAppModel UP-TO-DATE
+> Task :api:quarkusGenerateCode UP-TO-DATE
+> Task :api:compileKotlin FROM-CACHE
+> Task :api:compileJava NO-SOURCE
+> Task :api:classes UP-TO-DATE
+> Task :api:jar
+> Task :api:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :api:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :api:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :api:quarkusGenerateCodeTests UP-TO-DATE
+> Task :api:compileTestKotlin UP-TO-DATE
+> Task :api:compileTestJava NO-SOURCE
+> Task :api:processTestResources NO-SOURCE
+> Task :api:testClasses UP-TO-DATE
+Reuse was requested but the environment does not support the reuse of containers
+To enable reuse of containers, you must set testcontainers.reuse.enable=true in a file located at ~/.testcontainers.properties
+Unrecognized configuration key "quarkus.oidc.roles.role-claim-paths" was provided; it will be ignored; verify that the dependency extension for this configuration is set or that you did not make a typo
+> Task :api:test
+
+BUILD SUCCESSFUL in 15s
+9 actionable tasks: 2 executed, 1 from cache, 6 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+--- stderr ---
+
+--- exit 0 in 16064ms ---

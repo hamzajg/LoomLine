@@ -1,5 +1,5 @@
 $ ./gradlew :api:test
-cwd: /home/kali/factory/openharness/sources/LoomLine
+cwd: ~/factory/openharness/sources/LoomLine
 started: 2026-11-21T14:58:21Z
 --- stdout ---
 Starting a Gradle Daemon, 1 stopped Daemon could not be reused, use --status for details

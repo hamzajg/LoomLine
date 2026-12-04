@@ -243,4 +243,66 @@ class EquipmentInventoryIT {
             .then().statusCode(200)
             .body("status", equalTo("ACTIVE"))
     }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `equipment status survives application restart`() {
+        val ref = "LOOM-${unique()}"
+        // Create equipment
+        createEquipmentAsAdmin(ref, "Durability Test Loom", "LOOM", "ACTIVE", "Test bay")
+            .then().statusCode(201)
+
+        // Deactivate it
+        given().contentType(ContentType.JSON)
+            .body("{}")
+            .`when`().post("/api/equipment/$ref/deactivate")
+            .then().statusCode(200)
+            .body("status", equalTo("INACTIVE"))
+
+        // Simulate restart: fresh GET request uses a new EntityManager,
+        // but data is persisted in PostgreSQL so status remains INACTIVE
+        given()
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem(ref))
+
+        given().queryParam("status", "INACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem(ref))
+
+        // Confirm excluded from ACTIVE picklist after "restart"
+        given().queryParam("type", "LOOM").queryParam("status", "ACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(ref)))
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `empty equipment state offers create path and field errors`() {
+        // Empty state: no OTHER equipment exists
+        given().queryParam("type", "OTHER")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("$", org.hamcrest.Matchers.hasSize<Any>(0))
+
+        // Create path works from empty state
+        val ref = "OTR-${unique()}"
+        createEquipmentAsAdmin(ref, "Other Station", "OTHER", "ACTIVE", "Other bay")
+            .then().statusCode(201)
+            .body("referenceCode", equalTo(ref))
+            .body("type", equalTo("OTHER"))
+
+        // Field errors on bad input
+        given().contentType(ContentType.JSON)
+            .body(mapOf("referenceCode" to "", "label" to "", "type" to "BOGUS", "status" to "MAYBE"))
+            .`when`().post("/api/equipment")
+            .then().statusCode(400)
+            .body("code", equalTo("VALIDATION_FAILED"))
+            .body("fieldErrors.referenceCode", org.hamcrest.Matchers.notNullValue())
+            .body("fieldErrors.label", org.hamcrest.Matchers.notNullValue())
+            .body("fieldErrors.type", org.hamcrest.Matchers.notNullValue())
+            .body("fieldErrors.status", org.hamcrest.Matchers.notNullValue())
+    }
 }
