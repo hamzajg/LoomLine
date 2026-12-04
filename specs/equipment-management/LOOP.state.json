@@ -3,7 +3,7 @@
   "status": "running",
   "iterations": 2,
   "review": "required",
-  "updated": "2026-12-03T09:44:00Z",
+  "updated": "2026-12-03T09:48:30Z",
   "waves": {
     "1": {
       "status": "done",
@@ -20,6 +20,14 @@
       "evidence": "Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma",
       "bundle": "20261203T094227Z-39acd12",
       "updated": "2026-12-03T09:44:00Z"
+    },
+    "3": {
+      "status": "done",
+      "branch": "feat/equipment-management-w3",
+      "pr": "\u2014",
+      "evidence": "Equipment authorization: view/manage grants. Added policy.require('equipment') to listEquipment. Added maintenance-lead ",
+      "bundle": "20261203T094622Z-39acd12",
+      "updated": "2026-12-03T09:48:30Z"
     }
   },
   "gates": {
@@ -58,6 +66,8 @@
     "2026-12-03T07:25:18Z start wave 1 on feat/equipment-management-w1",
     "2026-12-03T09:33:18Z complete wave 1 [bundle 20261203T093138Z-39acd12]: Equipment create and list/filter. REST API at /api/equipment with create (manage grant) and list/filter (view grant). Po",
     "2026-12-03T09:35:06Z start wave 2 on feat/equipment-management-w2",
-    "2026-12-03T09:44:00Z complete wave 2 [bundle 20261203T094227Z-39acd12]: Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma"
+    "2026-12-03T09:44:00Z complete wave 2 [bundle 20261203T094227Z-39acd12]: Equipment deactivate/reactivate lifecycle. POST /api/equipment/{refCode}/deactivate and /reactivate require equipment.ma",
+    "2026-12-03T09:44:35Z start wave 3 on feat/equipment-management-w3",
+    "2026-12-03T09:48:30Z complete wave 3 [bundle 20261203T094622Z-39acd12]: Equipment authorization: view/manage grants. Added policy.require('equipment') to listEquipment. Added maintenance-lead "
   ]
 }

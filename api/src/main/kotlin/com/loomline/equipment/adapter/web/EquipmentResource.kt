@@ -74,6 +74,7 @@ class EquipmentResource(
         @QueryParam("status") status: String?,
         @QueryParam("q") query: String?,
     ): Response {
+        policy.require("equipment")
         val summaries = service.listEquipmentRaw(type, status, query)
         return Response.ok(summaries.map { EquipmentResponse.from(it.equipment) }).build()
     }
