@@ -1,0 +1,137 @@
+package com.loomline.equipment.adapter.web
+
+import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.security.TestSecurity
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.hasSize
+import org.hamcrest.Matchers.notNullValue
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.UUID
+
+@QuarkusTest
+@TestSecurity(user = "planner", roles = ["production-planner"])
+class EquipmentInventoryIT {
+
+    private fun unique() = UUID.randomUUID().toString().take(8).uppercase()
+
+    private fun createEquipmentAsAdmin(
+        referenceCode: String,
+        label: String,
+        type: String = "LOOM",
+        status: String = "ACTIVE",
+        locationNote: String? = null,
+    ) = given().contentType(ContentType.JSON)
+        .body(
+            mapOf(
+                "referenceCode" to referenceCode,
+                "label" to label,
+                "type" to type,
+                "status" to status,
+                "locationNote" to locationNote,
+            ),
+        )
+        .`when`().post("/api/equipment")
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `create and list equipment`() {
+        val ref = "LOOM-${unique()}"
+        createEquipmentAsAdmin(ref, "Main Loom A", "LOOM", "ACTIVE", "Weaving shed bay 1")
+            .then().statusCode(201)
+            .body("referenceCode", equalTo(ref))
+            .body("label", equalTo("Main Loom A"))
+            .body("type", equalTo("LOOM"))
+            .body("status", equalTo("ACTIVE"))
+            .body("locationNote", equalTo("Weaving shed bay 1"))
+            .body("id", notNullValue())
+            .body("createdAt", notNullValue())
+
+        given()
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem(ref))
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `equipment reference codes are unique without case sensitivity`() {
+        val ref = "SEW-DUPLICATE-${unique()}"
+        createEquipmentAsAdmin(ref, "Sewing Station", "SEWING", "ACTIVE")
+            .then().statusCode(201)
+
+        createEquipmentAsAdmin(ref.lowercase(), "Duplicate sewing", "SEWING", "ACTIVE")
+            .then().statusCode(409)
+            .body("code", equalTo("DUPLICATE"))
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = ["administrator"])
+    fun `reject invalid equipment input with field errors`() {
+        createEquipmentAsAdmin("", "", "BOGUS", "MAYBE")
+            .then().statusCode(400)
+            .body("code", equalTo("VALIDATION_FAILED"))
+            .body("fieldErrors.referenceCode", notNullValue())
+            .body("fieldErrors.label", notNullValue())
+            .body("fieldErrors.type", notNullValue())
+            .body("fieldErrors.status", notNullValue())
+    }
+
+    @Test
+    fun `filter equipment by type`() {
+        given().queryParam("type", "LOOM")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem("LOOM-01"))
+    }
+
+    @Test
+    fun `filter equipment by status`() {
+        given().queryParam("status", "INACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem("CUT-01"))
+    }
+
+    @Test
+    fun `filter equipment by type and status together`() {
+        given().queryParam("type", "SEWING").queryParam("status", "ACTIVE")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem("SEW-01"))
+    }
+
+    @Test
+    fun `search equipment by reference code or label`() {
+        given().queryParam("q", "LOOM-01")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("referenceCode", hasItem("LOOM-01"))
+
+        given().queryParam("q", "Main Loom")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("label", hasItem("Main Loom A"))
+    }
+
+    @Test
+    fun `list equipment returns empty when no matches`() {
+        given().queryParam("type", "FINISHING")
+            .`when`().get("/api/equipment")
+            .then().statusCode(200)
+            .body("$", hasSize<Any>(0))
+    }
+
+    @Test
+    fun `generated OpenAPI documents equipment endpoints`() {
+        val document = given().accept("application/json")
+            .`when`().get("/q/openapi?format=json")
+            .then().statusCode(200)
+            .extract().asString()
+
+        assertTrue(document.contains("\"/api/equipment\""))
+    }
+}

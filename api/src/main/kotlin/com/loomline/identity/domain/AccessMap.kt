@@ -28,6 +28,7 @@ object AccessMap {
             "production" to manage,
             "stock" to view,
             "commercial" to view,
+            "equipment" to view,
         ),
         "production-supervisor" to mapOf(
             "production" to view,
